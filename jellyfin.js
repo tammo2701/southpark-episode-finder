@@ -45,6 +45,7 @@
     selectedDeviceName: '',
     connected: false,
     lastSyncCount: 0,
+    lastFavSyncCount: 0,
     episodeMap: {} // "S8E7" -> { id, name, played, fav }
   });
 
@@ -53,6 +54,7 @@
     defaultRole: 'main', // 'main' | 'all'
     showDualLang: true,
     syncWatchedWithJf: true,
+    syncFavsWithJf: true,
     pageSize: 60
   });
 
@@ -345,7 +347,7 @@
     const userScopedItemsPath = uid ? `/Users/${encodeURIComponent(uid)}/Items` : '/Items';
     const userQuery = uid ? `UserId=${encodeURIComponent(uid)}&userId=${encodeURIComponent(uid)}&` : '';
 
-    const recordItems = (items, forcePlayed = false) => {
+    const recordItems = (items, forcePlayed = false, forceFav = false) => {
       if (!Array.isArray(items)) return;
       for (const item of items) {
         const key = extractSeKey(item);
@@ -358,7 +360,7 @@
           ud.Played === true ||
           (typeof ud.PlayCount === 'number' && ud.PlayCount > 0)
         );
-        const fav = Boolean(prev.fav || ud.IsFavorite === true);
+        const fav = Boolean(forceFav || prev.fav || ud.IsFavorite === true);
         epMap[key] = {
           id: item.Id || prev.id,
           name: item.Name || prev.name || '',
@@ -380,22 +382,27 @@
         // 2A. Fetch all episodes of South Park via User-scoped /Items with ParentId (reliably includes UserData in Jellyfin 10.8 -> 12.x)
         try {
           const allEpsRes = await jfFetch(`${userScopedItemsPath}?${userQuery}ParentId=${encodeURIComponent(spSeries.Id)}&IncludeItemTypes=Episode&Recursive=true&EnableUserData=true&Limit=1000`);
-          recordItems((allEpsRes && allEpsRes.Items) || [], false);
+          recordItems((allEpsRes && allEpsRes.Items) || [], false, false);
         } catch (_) {}
 
         // 2B. Also fetch via /Shows/{seriesId}/Episodes if needed
         if (Object.keys(epMap).length === 0) {
           try {
             const showsRes = await jfFetch(`/Shows/${encodeURIComponent(spSeries.Id)}/Episodes?${userQuery}EnableUserData=true&Limit=1000`);
-            recordItems((showsRes && showsRes.Items) || [], false);
+            recordItems((showsRes && showsRes.Items) || [], false, false);
           } catch (_) {}
         }
 
-        // 3. Explicit Watched Query (`IsPlayed=true` & `Filters=IsPlayed`) for this Series!
-        // This guarantees that even if Jellyfin omits UserData on bulk /Shows responses, every watched episode is 100% marked as played.
+        // 3A. Explicit Watched Query (`IsPlayed=true` & `Filters=IsPlayed`) for this Series
         try {
           const playedRes = await jfFetch(`${userScopedItemsPath}?${userQuery}ParentId=${encodeURIComponent(spSeries.Id)}&IncludeItemTypes=Episode&Recursive=true&IsPlayed=true&Filters=IsPlayed&Limit=1000`);
-          recordItems((playedRes && playedRes.Items) || [], true);
+          recordItems((playedRes && playedRes.Items) || [], true, false);
+        } catch (_) {}
+
+        // 3B. Explicit Favorites Query (`IsFavorite=true` & `Filters=IsFavorite`) for this Series
+        try {
+          const favRes = await jfFetch(`${userScopedItemsPath}?${userQuery}ParentId=${encodeURIComponent(spSeries.Id)}&IncludeItemTypes=Episode&Recursive=true&IsFavorite=true&Filters=IsFavorite&Limit=1000`);
+          recordItems((favRes && favRes.Items) || [], false, true);
         } catch (_) {}
       }
 
@@ -405,13 +412,13 @@
         const items = ((epsRes && epsRes.Items) || []).filter(it =>
           !it.SeriesName || it.SeriesName.toLowerCase().includes('south park')
         );
-        recordItems(items, false);
+        recordItems(items, false, false);
       }
 
-      // 5. If still 0 watched found AND we authenticated via API Key (where multiple users might exist on the server),
-      // check if another user profile on the server has the watched South Park episodes!
+      // 5. If still 0 watched AND 0 favs found with API Key auth across multiple users, pick the active viewer profile
       const currentWatchedCount = Object.values(epMap).filter(x => x.played).length;
-      if (currentWatchedCount === 0 && jfConfig.authMode === 'apikey' && jfConfig.seriesId) {
+      const currentFavCount = Object.values(epMap).filter(x => x.fav).length;
+      if (currentWatchedCount === 0 && currentFavCount === 0 && jfConfig.authMode === 'apikey' && jfConfig.seriesId) {
         try {
           const allUsers = await jfFetch('/Users');
           if (Array.isArray(allUsers) && allUsers.length > 1) {
@@ -419,10 +426,16 @@
               if (!u || !u.Id || u.Id === jfConfig.userId) continue;
               const uPlayed = await jfFetch(`/Users/${encodeURIComponent(u.Id)}/Items?UserId=${encodeURIComponent(u.Id)}&ParentId=${encodeURIComponent(jfConfig.seriesId)}&IncludeItemTypes=Episode&Recursive=true&IsPlayed=true&Filters=IsPlayed&Limit=1000`);
               const pItems = (uPlayed && uPlayed.Items) || [];
-              if (pItems.length > 0) {
+              let fItems = [];
+              try {
+                const uFav = await jfFetch(`/Users/${encodeURIComponent(u.Id)}/Items?UserId=${encodeURIComponent(u.Id)}&ParentId=${encodeURIComponent(jfConfig.seriesId)}&IncludeItemTypes=Episode&Recursive=true&IsFavorite=true&Filters=IsFavorite&Limit=1000`);
+                fItems = (uFav && uFav.Items) || [];
+              } catch (_) {}
+              if (pItems.length > 0 || fItems.length > 0) {
                 jfConfig.userId = u.Id;
                 if (u.Name) jfConfig.username = u.Name;
-                recordItems(pItems, true);
+                recordItems(pItems, true, false);
+                recordItems(fItems, false, true);
                 break;
               }
             }
@@ -434,8 +447,10 @@
     }
 
     const totalWatched = Object.values(epMap).filter(x => x.played).length;
+    const totalFavs = Object.values(epMap).filter(x => x.fav).length;
     jfConfig.episodeMap = epMap;
     jfConfig.lastSyncCount = totalWatched;
+    jfConfig.lastFavSyncCount = totalFavs;
     saveJson(STORAGE_KEY_JF, jfConfig);
     notifyWatchedListeners(epMap);
     return epMap;
@@ -443,12 +458,16 @@
 
   // Push local Watched toggle (true/false) to Jellyfin Server
   async function setEpisodeWatchedOnJellyfin(ep, isWatched) {
-    if (!jfConfig.connected || !jfConfig.serverUrl || !jfConfig.accessToken || !jfConfig.userId) {
+    if (!jfConfig.connected || !jfConfig.serverUrl || !jfConfig.accessToken) {
       return false;
     }
     if (userPrefs.syncWatchedWithJf === false) {
       return false;
     }
+    if (!jfConfig.userId) {
+      await resolveBestUserId();
+    }
+    if (!jfConfig.userId) return false;
     try {
       const itemId = await resolveEpisodeItemId(ep);
       if (!itemId) return false;
@@ -461,72 +480,227 @@
         await jfFetch(`/Users/${encodeURIComponent(jfConfig.userId)}/PlayedItems/${encodeURIComponent(itemId)}`, { method });
       }
 
-      if (jfConfig.episodeMap && jfConfig.episodeMap[key]) {
+      if (!jfConfig.episodeMap) jfConfig.episodeMap = {};
+      if (jfConfig.episodeMap[key]) {
         jfConfig.episodeMap[key].played = Boolean(isWatched);
-        saveJson(STORAGE_KEY_JF, jfConfig);
+      } else {
+        jfConfig.episodeMap[key] = {
+          id: itemId,
+          name: ep.title || '',
+          played: Boolean(isWatched),
+          fav: false
+        };
       }
+      jfConfig.lastSyncCount = Object.values(jfConfig.episodeMap).filter(x => x.played).length;
+      saveJson(STORAGE_KEY_JF, jfConfig);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  // Strictly filter /Sessions so ONLY online, video-capable players (TVs, Media Players) are shown —
-  // excluding Home Assistant, bots, scrapers, and powered-off TVs!
+  // Push local Watchlist / Favorite toggle (true/false) to Jellyfin Server
+  async function setEpisodeFavoriteOnJellyfin(ep, isFav) {
+    if (!jfConfig.connected || !jfConfig.serverUrl || !jfConfig.accessToken) {
+      return false;
+    }
+    if (userPrefs.syncFavsWithJf === false) {
+      return false;
+    }
+    if (!jfConfig.userId) {
+      await resolveBestUserId();
+    }
+    if (!jfConfig.userId) return false;
+    try {
+      const itemId = await resolveEpisodeItemId(ep);
+      if (!itemId) return false;
+      const key = `S${ep.s}E${ep.e}`;
+      const method = isFav ? 'POST' : 'DELETE';
+
+      try {
+        await jfFetch(`/UserFavoriteItems/${encodeURIComponent(itemId)}?userId=${encodeURIComponent(jfConfig.userId)}`, { method });
+      } catch (_) {
+        await jfFetch(`/Users/${encodeURIComponent(jfConfig.userId)}/FavoriteItems/${encodeURIComponent(itemId)}`, { method });
+      }
+
+      if (!jfConfig.episodeMap) jfConfig.episodeMap = {};
+      if (jfConfig.episodeMap[key]) {
+        jfConfig.episodeMap[key].fav = Boolean(isFav);
+      } else {
+        jfConfig.episodeMap[key] = {
+          id: itemId,
+          name: ep.title || '',
+          played: false,
+          fav: Boolean(isFav)
+        };
+      }
+      jfConfig.lastFavSyncCount = Object.values(jfConfig.episodeMap).filter(x => x.fav).length;
+      saveJson(STORAGE_KEY_JF, jfConfig);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // Detect TV / video / 3rd-party Jellyfin clients (Moonfin, Streamyfin, Wholphin, Swiftfin, etc.)
+  function isKnownVideoClient(clientStr, devStr) {
+    const combined = `${clientStr || ''} ${devStr || ''}`.toLowerCase();
+    const knownVideoClients = [
+      'moonfin',
+      'streamyfin',
+      'wholphin',
+      'swiftfin',
+      'findroid',
+      'infuse',
+      'vidhub',
+      'senplayer',
+      'fladder',
+      'plezy',
+      'finny',
+      'jellify',
+      'streamling',
+      'afin',
+      'hills',
+      'reelfin',
+      'voidfin',
+      'tsukimi',
+      'dunekodi',
+      'dune',
+      'kodi',
+      'jellycon',
+      'jellyfin android tv',
+      'jellyfin for android',
+      'jellyfin media player',
+      'jellyfin desktop',
+      'jellyfin roku',
+      'jellyfin webos',
+      'jellyfin tizen',
+      'jellyfin for webos',
+      'jellyfin for tizen',
+      'jellyfin xbox',
+      'jellyfin playstation',
+      'jellyfin kodi',
+      'jellyfin-web',
+      'jellyfin web',
+      'coreelec',
+      'libreelec',
+      'android tv',
+      'fire tv',
+      'firestick',
+      'apple tv',
+      'google tv',
+      'nvidia shield',
+      'shield',
+      'roku',
+      'tizen',
+      'webos',
+      'smart tv',
+      'bravia',
+      'chromecast',
+      'tvos',
+      'mpv',
+      'vlc',
+      'iina',
+      'zidoo',
+      'ugoos'
+    ];
+    if (knownVideoClients.some(kw => combined.includes(kw))) {
+      return true;
+    }
+    return /\b(tv|samsung|lg\s*tv|hisense|philips|panasonic|tcl|mi\s*box|xiaomi\s*box|formuler|onn)\b/i.test(combined);
+  }
+
+  // Filter /Sessions so TVs & 3rd-party video clients (Moonfin, Streamyfin, etc.) are shown —
+  // while still excluding Home Assistant, bots, scrapers, audio-only apps, and powered-off TVs!
   function isRealActiveVideoPlayerSession(s, myDevId) {
     if (!s || s.DeviceId === myDevId) return false;
 
-    // 1. Exclude non-player integrations / bots (Home Assistant, Jellyseerr, Sonarr, Radarr, etc.)
     const clientStr = `${s.Client || ''} ${s.DeviceName || ''} ${s.ApplicationVersion || ''}`.toLowerCase();
     const blockedKeywords = [
       'home assistant',
       'home-assistant',
       'homeassistant',
       'hass',
+      'music assistant',
       'jellyseerr',
       'overseerr',
       'sonarr',
       'radarr',
       'prowlarr',
       'bazarr',
+      'lidarr',
+      'readarr',
+      'whisparr',
+      'tdarr',
+      'unmanic',
       'tautulli',
       'jellystat',
+      'streamystats',
+      'watchstate',
+      'kodisyncqueue',
+      'trakt',
+      'simkl',
+      'uptime',
+      'kuma',
       'webhook',
       'python',
       'curl',
-      'episode finder'
+      'wget',
+      'postman',
+      'insomnia',
+      'go-http-client',
+      'node-fetch',
+      'axios',
+      'episode finder',
+      'symfonium',
+      'finamp',
+      'manet',
+      'feishin',
+      'ampcast'
     ];
     if (blockedKeywords.some(kw => clientStr.includes(kw))) {
       return false;
     }
 
-    // 2. Must be currently active on the server
+    // Exclude explicitly disconnected / closed sessions
     if (s.IsActive === false) return false;
 
-    // 3. Must support media/remote control AND Video playback (or PlayMediaSource command)
-    if (s.SupportsMediaControl === false && s.SupportsRemoteControl === false) {
-      return false;
-    }
-
+    const knownClient = isKnownVideoClient(s.Client, s.DeviceName);
     const playable = Array.isArray(s.PlayableMediaTypes) ? s.PlayableMediaTypes.map(x => String(x).toLowerCase()) : [];
     const commands = Array.isArray(s.SupportedCommands) ? s.SupportedCommands.map(x => String(x).toLowerCase()) : [];
-    const canPlayVideo = playable.includes('video') || commands.includes('playmediasource') || commands.includes('play');
-    if (!canPlayVideo) {
+    const nowPlayingType = s.NowPlayingItem && s.NowPlayingItem.Type ? String(s.NowPlayingItem.Type).toLowerCase() : '';
+    const isPlayingVideo = Boolean(s.NowPlayingItem) && (!nowPlayingType || ['episode', 'movie', 'video', 'trailer', 'musicvideo', 'tvchannel'].includes(nowPlayingType));
+
+    // Exclude pure audio players unless they are actively playing video
+    if (!isPlayingVideo && playable.length > 0 && !playable.includes('video') && playable.includes('audio')) {
       return false;
     }
 
-    // 4. Filter out stale / powered-off TVs:
-    // Jellyfin keeps closed TV sessions in /Sessions for hours unless we check LastActivityDate or NowPlayingItem.
-    // Active clients send heartbeats or WebSocket pings every few seconds/minutes.
-    if (s.NowPlayingItem) {
-      return true; // Currently playing media right now -> definitely on!
+    // Currently playing video -> definitely online and a valid player!
+    if (isPlayingVideo) {
+      return true;
     }
+
+    // For known 3rd-party video/TV clients (Moonfin, Streamyfin, Swiftfin, Infuse, Kodi, etc.):
+    // do NOT drop them just because they omit PlayableMediaTypes or SupportsRemoteControl flags!
+    const canPlayVideo = playable.includes('video') || commands.includes('playmediasource') || commands.includes('play');
+    if (!knownClient) {
+      if (s.SupportsMediaControl === false && s.SupportsRemoteControl === false) {
+        return false;
+      }
+      if (!canPlayVideo) {
+        return false;
+      }
+    }
+
+    // Filter out stale / powered-off TVs:
+    // Give known 3rd-party TV apps a wider heartbeat window (30 min) because some don't ping frequently while idle.
     if (s.LastActivityDate) {
       const lastMs = new Date(s.LastActivityDate).getTime();
       if (!isNaN(lastMs)) {
         const ageMinutes = (Date.now() - lastMs) / 60000;
-        // If a device hasn't communicated with Jellyfin in over 10 minutes and isn't playing anything, the TV/app is off
-        if (ageMinutes > 10) {
+        const maxAge = knownClient ? 30 : 12;
+        if (ageMinutes > maxAge) {
           return false;
         }
       }
@@ -540,13 +714,14 @@
       activeSessions = [];
       return [];
     }
-    // Query /Sessions with ControllableByUserId if available so Jellyfin pre-filters controllable sessions
-    const query = jfConfig.userId ? `?ControllableByUserId=${encodeURIComponent(jfConfig.userId)}` : '';
+    // Fetch /Sessions directly (do NOT filter by ControllableByUserId first, because Jellyfin hides
+    // 3rd-party clients like Moonfin/Streamyfin/Infuse if they omit full Capabilities flags).
     let list = [];
     try {
-      list = await jfFetch(`/Sessions${query}`);
-    } catch (_) {
       list = await jfFetch('/Sessions');
+    } catch (_) {
+      const query = jfConfig.userId ? `?ControllableByUserId=${encodeURIComponent(jfConfig.userId)}` : '';
+      list = await jfFetch(`/Sessions${query}`);
     }
 
     if (!Array.isArray(list)) {
@@ -557,11 +732,17 @@
     const myDevId = getDeviceId();
     activeSessions = list.filter(s => isRealActiveVideoPlayerSession(s, myDevId));
 
-    // Sort: currently playing devices first, then TVs / Android TV / WebOS / Tizen / Kodi, then most recent activity
+    // Sort: currently playing devices first, then known TV/3rd-party video clients, then controllable, then most recent activity
     activeSessions.sort((a, b) => {
       if (Boolean(a.NowPlayingItem) !== Boolean(b.NowPlayingItem)) {
         return a.NowPlayingItem ? -1 : 1;
       }
+      const kA = isKnownVideoClient(a.Client, a.DeviceName);
+      const kB = isKnownVideoClient(b.Client, b.DeviceName);
+      if (kA !== kB) return kA ? -1 : 1;
+      const rA = Boolean(a.SupportsRemoteControl || a.SupportsMediaControl);
+      const rB = Boolean(b.SupportsRemoteControl || b.SupportsMediaControl);
+      if (rA !== rB) return rA ? -1 : 1;
       const tA = a.LastActivityDate ? new Date(a.LastActivityDate).getTime() : 0;
       const tB = b.LastActivityDate ? new Date(b.LastActivityDate).getTime() : 0;
       return tB - tA;
@@ -587,15 +768,24 @@
     if (jfConfig.episodeMap && jfConfig.episodeMap[key] && jfConfig.episodeMap[key].id) {
       return jfConfig.episodeMap[key].id;
     }
-    const userParam = jfConfig.userId ? `UserId=${encodeURIComponent(jfConfig.userId)}&` : '';
-    const searchRes = await jfFetch(`/Items?${userParam}IncludeItemTypes=Episode&Recursive=true&SearchTerm=${encodeURIComponent(ep.title)}&Limit=20&EnableUserData=true`);
-    const items = (searchRes && searchRes.Items) || [];
-    const exact = items.find(it =>
-      (it.ParentIndexNumber === ep.s && it.IndexNumber === ep.e) ||
-      (it.Name || '').toLowerCase() === ep.title.toLowerCase()
-    ) || items[0];
+    const uid = jfConfig.userId;
+    const basePath = uid ? `/Users/${encodeURIComponent(uid)}/Items` : '/Items';
+    const userParam = uid ? `UserId=${encodeURIComponent(uid)}&` : '';
+    const parentParam = jfConfig.seriesId ? `ParentId=${encodeURIComponent(jfConfig.seriesId)}&` : '';
 
+    const tryFind = async (searchTerm) => {
+      if (!searchTerm) return null;
+      const searchRes = await jfFetch(`${basePath}?${userParam}${parentParam}IncludeItemTypes=Episode&Recursive=true&SearchTerm=${encodeURIComponent(searchTerm)}&Limit=20&EnableUserData=true`);
+      const items = (searchRes && searchRes.Items) || [];
+      return items.find(it =>
+        (it.ParentIndexNumber === ep.s && it.IndexNumber === ep.e) ||
+        (it.Name || '').toLowerCase() === searchTerm.toLowerCase()
+      ) || (items.length === 1 ? items[0] : null);
+    };
+
+    const exact = await tryFind(ep.title) || await tryFind(ep.title_de);
     if (exact && exact.Id) {
+      if (!jfConfig.episodeMap) jfConfig.episodeMap = {};
       jfConfig.episodeMap[key] = {
         id: exact.Id,
         name: exact.Name || ep.title,
@@ -628,9 +818,20 @@
         : `Episode S${ep.s}E${ep.e} ("${ep.title}") was not found in your Jellyfin library.`);
     }
 
-    await jfFetch(`/Sessions/${encodeURIComponent(targetSessionId)}/Playing?ItemIds=${encodeURIComponent(itemId)}&PlayCommand=PlayNow`, {
-      method: 'POST'
-    });
+    try {
+      await jfFetch(`/Sessions/${encodeURIComponent(targetSessionId)}/Playing?ItemIds=${encodeURIComponent(itemId)}&PlayCommand=PlayNow`, {
+        method: 'POST'
+      });
+    } catch (err) {
+      const targetSess = activeSessions.find(s => s.Id === targetSessionId);
+      const clientName = (targetSess && (targetSess.Client || targetSess.DeviceName)) || 'TV-Client';
+      if (targetSess && targetSess.SupportsRemoteControl === false && targetSess.SupportsMediaControl === false) {
+        throw new Error(isDe
+          ? `„${clientName}“ wurde erkannt, unterstützt laut Jellyfin aber keine externe Cast-Steuerung (PlayNow). Bitte aktiviere Fernsteuerung in der App oder nutze „Web“.`
+          : `"${clientName}" was detected, but does not advertise remote cast control (PlayNow). Enable remote control in the app or use "Web".`);
+      }
+      throw err;
+    }
 
     return { itemId, sessionId: targetSessionId };
   }
@@ -651,6 +852,7 @@
     jfConfig.selectedSessionId = '';
     jfConfig.selectedDeviceName = '';
     jfConfig.lastSyncCount = 0;
+    jfConfig.lastFavSyncCount = 0;
     activeSessions = [];
     saveJson(STORAGE_KEY_JF, jfConfig);
   }
@@ -663,6 +865,7 @@
     connectAndSyncJellyfin,
     syncSouthParkEpisodes,
     setEpisodeWatchedOnJellyfin,
+    setEpisodeFavoriteOnJellyfin,
     onWatchedSync,
     refreshSessions,
     getActiveSessions: () => activeSessions,

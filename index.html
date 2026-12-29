@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>South Park Folgen-Finder</title>
-<meta name="description" content="Suche South-Park-Folgen nach Figuren, Running Gags und Memes.">
+<meta name="description" content="Suche alle 344 South-Park-Folgen (Staffel 1–29 & Specials) nach Figuren, Themen, Running Gags und Memes.">
 <meta property="og:title" content="South Park Folgen-Finder">
-<meta property="og:description" content="Suche South-Park-Folgen nach Figuren, Running Gags und Memes.">
+<meta property="og:description" content="Suche alle 344 South-Park-Folgen (Staffel 1–29 & Specials) nach Figuren, Themen, Running Gags und Memes.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5a9fcf">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -373,13 +373,21 @@
     flex: 0 0 auto;
   }
 
-  /* Controls Bar (Season, Era, Sort, Reset) */
+  /* Controls Bar (Season, Era, Year, Duo, Format, Sort) */
+  .search-hint {
+    margin: 8px 6px 0;
+    font-size: .76rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.35;
+  }
   .controls-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 8px;
-    align-items: center;
-    padding-top: 4px;
+    align-items: end;
+    padding-top: 8px;
     border-top: 2px dashed #d5e0ea;
   }
   .select-wrap {
@@ -400,11 +408,35 @@
     background: var(--snow);
     color: var(--ink);
     font-weight: 800;
-    font-size: .92rem; /* prevent mobile zoom */
+    font-size: .9rem; /* prevent mobile zoom */
     padding: 6px 10px;
     cursor: pointer;
     box-shadow: 2px 2px 0 var(--line);
+    width: 100%;
   }
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .active-filters:empty { display: none; }
+  .af-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--cartman-yellow);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: .76rem;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--line);
+  }
+  .af-chip:hover { filter: brightness(.97); }
+  .af-chip span.x { font-size: .9rem; line-height: 1; opacity: .75; }
 
   /* Quick Gag Chips */
   .gag-row {
@@ -553,6 +585,13 @@
     font-size: 1.15rem;
     line-height: 1.2;
     color: var(--ink);
+  }
+  .ep-orig-title {
+    font-size: .76rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin: -4px 0 0;
+    line-height: 1.25;
   }
   .card .desc {
     font-size: .9rem;
@@ -892,6 +931,72 @@
   }
   #offlineBanner.show { display: inline-flex; align-items: center; gap: 8px; }
 
+  .sync-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%) translateY(18px);
+    z-index: 80;
+    background: var(--ink);
+    color: var(--paper);
+    border: 2.5px solid var(--line);
+    border-radius: 12px;
+    padding: 9px 15px;
+    font-size: .84rem;
+    font-weight: 800;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .sync-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .sync-toast.ok {
+    background: #166534;
+    border-color: #dcfce7;
+    color: #fff;
+  }
+  .sync-toast.err {
+    background: #991b1b;
+    border-color: #fee2e2;
+    color: #fff;
+  }
+
+  .privacy-box {
+    font-size: .82rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+  .privacy-list {
+    margin: 10px 0 14px;
+    padding-left: 18px;
+    font-size: .9rem;
+    line-height: 1.55;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .privacy-list strong {
+    color: var(--ink);
+  }
+  .footer-link {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-left: 6px;
+    font: inherit;
+    font-weight: 800;
+    color: var(--stan-blue);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
   footer {
     text-align: center;
     padding: 20px 16px;
@@ -934,7 +1039,7 @@
   <div class="header-inner">
     <span class="badge" id="heroBadge">GANZ RUHIGE, FRIEDLICHE BERGSTADT</span>
     <h1 id="heroTitle">Der South&nbsp;Park<br>Folgen&#8209;Finder</h1>
-    <p class="sub" id="heroSub">Alle 338 Folgen &middot; filtere nach Hauptfiguren, Staffeln, Themen oder Running Gags.</p>
+    <p class="sub" id="heroSub">Alle 344 Folgen &middot; Staffel 1–29 &amp; Specials &middot; filtere nach Figuren, Themen oder Running Gags.</p>
   </div>
 
   <div class="mtn">
@@ -952,12 +1057,13 @@
 <div class="search-wrap">
   <div class="search-box">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#20242a" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
-    <input id="search" type="search" enterkeyhint="search" placeholder="z.B. Towelie, Die klauen unsere Jobs, S8E7, ManBearPig..." autocomplete="off">
+    <input id="search" type="search" enterkeyhint="search" placeholder="z.B. Ike, S29, S10-S14, 2020-2026, -Randy, kanada | weihnachten..." autocomplete="off">
     <button type="button" class="icon-btn" id="clearBtn" aria-label="Clear search">&times;</button>
     <button type="button" class="icon-btn" id="randomBtn" title="Zufällige Folge">
       <span id="randomBtnText">Zufall</span>
     </button>
   </div>
+  <p class="search-hint" id="searchHint">Tipp: Nutze <b>S29</b>, <b>S8E7</b>, <b>S10-S14</b>, <b>2020-2026</b>, <b>-Begriff</b> (ausschließen) oder <b>|</b> (oder).</p>
 </div>
 
 <section class="filter-hub" aria-label="Episode filters">
@@ -977,12 +1083,16 @@
     <!-- Theme / Category Filter -->
     <div class="filter-row">
       <div class="filter-header">
-        <span class="filter-label" id="themeFilterTitle">Themen &amp; Kategorien</span>
+        <span class="filter-label" id="themeFilterTitle">Themen &amp; Kategorien (mehrfach wählbar)</span>
+        <div class="role-toggle" role="group" aria-label="Theme combination mode">
+          <button type="button" id="themeAndBtn" class="active">UND (alle)</button>
+          <button type="button" id="themeOrBtn">ODER (eines)</button>
+        </div>
       </div>
-      <div class="scroll-strip" id="themeStrip"></div>
+      <div class="scroll-strip wrap-desktop" id="themeStrip"></div>
     </div>
 
-    <!-- Season, Era & Sort Controls -->
+    <!-- Season, Era, Year, Duo, Format & Sort Controls -->
     <div class="controls-grid">
       <div class="select-wrap">
         <label for="eraSelect" id="eraLabel">Ära / Zeitraum</label>
@@ -993,8 +1103,20 @@
         <select id="seasonSelect" class="sp-select"></select>
       </div>
       <div class="select-wrap">
-        <label for="charSelect" id="moreCharLabel">Weitere Figuren (A–Z)</label>
+        <label for="yearSelect" id="yearLabel">Jahr</label>
+        <select id="yearSelect" class="sp-select"></select>
+      </div>
+      <div class="select-wrap">
+        <label for="charSelect" id="moreCharLabel">Alle Figuren (A–Z)</label>
         <select id="charSelect" class="sp-select"></select>
+      </div>
+      <div class="select-wrap">
+        <label for="char2Select" id="char2Label">2. Figur (Duo-Filter)</label>
+        <select id="char2Select" class="sp-select"></select>
+      </div>
+      <div class="select-wrap">
+        <label for="formatSelect" id="formatLabel">Format</label>
+        <select id="formatSelect" class="sp-select"></select>
       </div>
       <div class="select-wrap">
         <label for="sortSelect" id="sortLabel">Sortierung</label>
@@ -1008,6 +1130,7 @@
 </section>
 
 <main>
+  <div class="active-filters" id="activeFiltersBar"></div>
   <div class="results-bar">
     <div id="resultMeta"></div>
     <button type="button" id="resetFiltersBtn">&#10005; <span id="resetFiltersText">Alle Filter zurücksetzen</span></button>
@@ -1037,6 +1160,7 @@
           <span class="ep-year" id="modalYear">1997</span>
         </div>
         <h2 id="modalTitle" style="margin:0;font-size:1.45rem;line-height:1.15;"></h2>
+        <p id="modalAltTitle" class="ep-orig-title" style="margin:4px 0 0;font-size:.86rem;display:none;"></p>
       </div>
       <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close">&times;</button>
     </div>
@@ -1141,8 +1265,15 @@
         <span id="jfConnBadge" class="avail-tag" style="background:#e2e8f0;color:#334155;">Nicht verbunden</span>
       </div>
       <p id="secJfDesc" style="margin:0;font-size:.82rem;color:var(--ink-muted);line-height:1.4;">
-        Verbinde deinen lokalen Jellyfin-Server, um ausgewählte South-Park-Folgen direkt per Cast-Button auf deinem mit Jellyfin verbundenen TV abzuspielen.
+        Verbinde deinen lokalen Jellyfin-Server, um Folgen auf deinem TV abzuspielen sowie Gesehen-Status und Merkliste (Favoriten) in beide Richtungen zu synchronisieren.
       </p>
+      <div class="field-row">
+        <label for="prefSyncFavsSelect" id="prefSyncFavsLabel">Merkliste / Favoriten mit Jellyfin synchronisieren (2-Wege)</label>
+        <select id="prefSyncFavsSelect" class="sp-select">
+          <option value="1" id="optSyncFavsOn">Aktiv (Webseite &harr; Jellyfin Favoriten)</option>
+          <option value="0" id="optSyncFavsOff">Deaktiviert (nur lokal)</option>
+        </select>
+      </div>
 
       <div class="field-row">
         <label for="jfUrlInput" id="jfUrlLabel">Jellyfin Server-URL</label>
@@ -1194,12 +1325,37 @@
     </div>
 
     <!-- Section 3: Watchlist & Data Reset -->
-    <div class="settings-group" style="margin-bottom:0;">
+    <div class="settings-group">
       <h3 id="secDataTitle">Merkliste &amp; Gesehen-Daten</h3>
       <div class="cast-row">
         <button type="button" class="top-btn" id="clearUserDataBtn">&#128465; <span id="clearUserDataText">Merkliste &amp; Gesehen-Status leeren</span></button>
       </div>
     </div>
+
+    <!-- Section 4: Privacy Notice Summary -->
+    <div class="settings-group" style="margin-bottom:0;">
+      <h3 id="secPrivacyTitle">&#128274; Datenschutz &amp; Datenverarbeitung</h3>
+      <p class="privacy-box" id="secPrivacyDesc">
+        Alle Daten bleiben lokal in deinem Browser. Nur wenn du dich verbindest, werden Anfragen direkt an deinen eigenen Jellyfin-Server gesendet – ohne Tracking oder Weiterleitung an Dritte.
+      </p>
+      <div class="cast-row">
+        <button type="button" class="top-btn" id="openPrivacyFromSettingsBtn">&#128274; <span id="openPrivacyBtnText">Vollständigen Datenschutz-Hinweis lesen</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Privacy Notice Modal -->
+<div class="modal-backdrop" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+  <div class="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div class="modal-head">
+      <h2 id="privacyModalTitle" style="margin:0;font-size:1.3rem;">&#128274; Datenschutz-Hinweis</h2>
+      <button type="button" class="modal-close" id="privacyCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <p id="privacyIntro" style="font-size:.9rem;line-height:1.5;color:var(--ink-muted);margin:10px 0 6px;"></p>
+    <ul class="privacy-list" id="privacyList"></ul>
+    <button type="button" class="btn-primary" id="privacyOkBtn" style="width:100%;">Verstanden</button>
   </div>
 </div>
 
@@ -1218,8 +1374,12 @@
 
 <button type="button" id="toTopBtn" aria-label="Scroll to top">&uarr;</button>
 <div id="offlineBanner">Offline-Modus aktiv</div>
+<div id="syncToast" class="sync-toast" role="status" aria-live="polite"></div>
 
-<footer id="footerText">Inoffizielles Fan-Projekt &middot; South Park &copy; Comedy Central / Trey Parker &amp; Matt Stone &middot; nur zur Orientierung, keine Streaming-Quelle</footer>
+<footer>
+  <span id="footerText">Inoffizielles Fan-Projekt &middot; South Park &copy; Comedy Central / Trey Parker &amp; Matt Stone &middot; nur zur Orientierung, keine Streaming-Quelle</span>
+  <button type="button" class="footer-link" id="footerPrivacyBtn">Datenschutz</button>
+</footer>
 
 <script src="episodes.js"></script>
 <script src="jellyfin.js"></script>
@@ -1278,11 +1438,12 @@
   const I18N = {
     de: {
       pageTitle: "South Park Folgen-Finder",
-      metaDesc: "Suche alle 338 South-Park-Folgen nach Hauptfiguren, Staffeln, Themen, Running Gags und Memes.",
+      metaDesc: `Suche alle ${DATA.length} South-Park-Folgen (Staffel 1–29 & Specials) nach Hauptfiguren, Staffeln, Themen, Running Gags und Memes.`,
       badge: "GANZ RUHIGE, FRIEDLICHE BERGSTADT",
       heroTitle: "Der South\u00a0Park<br>Folgen\u2011Finder",
-      heroSub: `Alle ${DATA.length} Folgen \u00b7 filtere nach Hauptfiguren, Staffeln, Themen oder Running Gags.`,
-      searchPlaceholder: "z.B. Towelie, Die klauen unsere Jobs, S8E7, ManBearPig, Warcraft...",
+      heroSub: `Alle ${DATA.length} Folgen \u00b7 Staffel 1\u201329 &amp; Specials \u00b7 filtere nach Figuren, Themen oder Running Gags.`,
+      searchPlaceholder: "z.B. Ike, S29, S10-S14, 2020-2026, -Randy, kanada | weihnachten...",
+      searchHint: "Tipp: Nutze <b>S29</b>, <b>S8E7</b>, <b>S10-S14</b>, <b>2020-2026</b>, <b>-Begriff</b> (ausschließen) oder <b>|</b> (oder).",
       randomBtn: "Zufall",
       favBtn: "Merkliste",
       unwatchedBtn: "Ungesehen",
@@ -1290,47 +1451,86 @@
       charFilterTitle: "Figuren-Scan (Hauptfiguren & Auftritte)",
       roleMain: "Nur Hauptfigur",
       roleAll: "Alle Auftritte",
-      themeFilterTitle: "Themen & Kategorien",
+      themeFilterTitle: "Themen & Kategorien (mehrfach wählbar)",
+      themeAnd: "UND (alle)",
+      themeOr: "ODER (eines)",
       eraLabel: "Ära / Zeitraum",
       seasonLabel: "Staffel",
+      yearLabel: "Jahr",
       moreCharLabel: "Alle Figuren (A–Z)",
+      char2Label: "2. Figur (Duo-Filter)",
+      formatLabel: "Format",
       sortLabel: "Sortierung",
       allChars: "Alle Figuren",
+      noSecondChar: "Keine 2. Figur",
       allThemes: "Alle Themen",
-      allEras: "Alle Ären (1997–2025)",
+      allYears: "Alle Jahre",
+      allEras: "Alle Ären (1997–2026)",
       eraClassic: "Klassiker (S1–S5 · 1997–2001)",
       eraGolden: "Goldene Ära (S6–S14 · 2002–2010)",
       eraModern: "Moderne Ära (S15–S23 · 2011–2019)",
-      eraNew: "Pandemie & Neuzeit (S24–S28 & Specials)",
+      eraNew: "Pandemie & Neuzeit (S24–S29 & Specials)",
       allSeasons: "Alle Staffeln",
       specials: "Specials (Filme / Events)",
       seasonPrefix: "Staffel ",
-      sortAsc: "Chronologisch (S1 \u2192 S28)",
-      sortDesc: "Neueste zuerst (S28 \u2192 S1)",
+      formatAll: "Alle Formate",
+      formatRegular: "Normale Folgen (S1–S29)",
+      formatSpecials: "Nur Specials / Filme",
+      formatMulti: "Nur Mehrteiler",
+      formatKenny: "Kenny stirbt",
+      formatQuote: "Mit Kult-Zitat",
+      sortAsc: "Chronologisch (S1 \u2192 S29)",
+      sortDesc: "Neueste zuerst (S29 \u2192 S1)",
       sortRel: "Beste Treffer / Relevanz",
+      sortShuffle: "Zufällige Reihenfolge",
+      sortCast: "Größter Cast zuerst",
       resetFilters: "Alle Filter zurücksetzen",
       loadMore: "Mehr Folgen anzeigen",
       emptyTitle: "Nix gefunden, dude.",
       emptyDesc: "Probier einen anderen Suchbegriff oder setze die aktiven Filter zurück.",
-      metaAll: (n) => `<b>${n}</b> Folgen \u2013 alle Staffeln &amp; Specials. Tippe auf eine Karte für alle Figuren &amp; Details.`,
+      metaAll: (n) => `<b>${n}</b> Folgen \u2013 alle Staffeln (1\u201329) &amp; Specials. Tippe auf eine Karte für Details.`,
       metaFiltered: (n, total) => `<b>${n}</b> von ${total} Folgen gefunden`,
       mainLabel: "Hauptfigur(en):",
       alsoLabel: "Außerdem dabei:",
+      chipQuery: (q) => `Suche: ${q}`,
+      chipChar: (c, mode) => `${c} (${mode === 'main' ? 'Haupt' : 'Alle'})`,
+      chipChar2: (c) => `+ ${c}`,
+      chipFavs: "Merkliste",
+      chipUnwatched: "Ungesehen",
       themes: {
-        holiday: "Feiertage (Weihnachten/Halloween)",
+        holiday: "Feiertage",
+        christmas: "Weihnachten",
+        halloween: "Halloween",
         parody: "Film- & Pop-Parodien",
         politics: "Politik & Gesellschaft",
+        canada: "Kanada",
+        school: "Schule & Kids",
+        celebs: "Promis & Stars",
+        internet: "Internet & Social Media",
+        gaming: "Gaming & KI",
         scifi: "Aliens, Sci-Fi & Mystery",
-        gaming: "Gaming, KI & Internet",
         music: "Musik & Musicals",
+        sports: "Sport",
+        money: "Geld, Business & Firmen",
+        family: "Familie & Eltern",
         crime: "Krimi, Rache & Action",
         religion: "Religion, Himmel & Hölle",
         superhero: "Superhelden (Coon / Chaos)",
         tegridy: "Tegridy Farms",
+        banned: "Zensiert / Kontrovers",
         multipart: "Mehrteiler & Specials",
         kennyDies: "Kenny stirbt"
       },
       gags: [
+        { q: "S29", label: "Neu: Staffel 29" },
+        { q: "Ike", label: "Ike" },
+        { q: "Looksmaxxing", label: "Looksmaxxing" },
+        { q: "GTA VI", label: "GTA VI" },
+        { q: "Labubu", label: "Labubu" },
+        { q: "Sora", label: "Sora / KI" },
+        { q: "Donald Trump", label: "Donald Trump" },
+        { q: "Tegridy", label: "Tegridy Farms" },
+        { q: "Tweek Craig", label: "Tweek & Craig" },
         { q: "Die klauen unsere Jobs", label: "Die klauen unsere Jobs" },
         { q: "Towelie", label: "Towelie" },
         { q: "ManBearPig", label: "ManBearPig" },
@@ -1343,8 +1543,7 @@
         { q: "Member Berries", label: "Member Berries" },
         { q: "Fishsticks", label: "Fischstäbchen / Kanye" },
         { q: "Lorde", label: "Ich bin Lorde" },
-        { q: "Scientology", label: "Scientology" },
-        { q: "ChatGPT", label: "ChatGPT / KI" }
+        { q: "Scientology", label: "Scientology" }
       ],
       modalMainChars: "Hauptfiguren dieser Folge (antippen zum Filtern)",
       modalSuppChars: "Weitere Figuren in dieser Folge",
@@ -1371,8 +1570,11 @@
       prefDualLangLabel: "Zweite Sprache in Folgendetails",
       optDualOn: "Anzeigen (DE + EN Beschreibung)",
       optDualOff: "Ausblenden",
+      prefSyncFavsLabel: "Merkliste / Favoriten mit Jellyfin synchronisieren (2-Wege)",
+      optSyncFavsOn: "Aktiv (Webseite \u2194 Jellyfin Favoriten)",
+      optSyncFavsOff: "Deaktiviert (nur lokal)",
       secJfTitle: "\ud83d\udcfa Jellyfin & TV-Cast",
-      secJfDesc: "Verbinde deinen lokalen Jellyfin-Server, um ausgewählte South-Park-Folgen direkt per Cast-Button auf einem mit Jellyfin verbundenen TV abzuspielen.",
+      secJfDesc: "Verbinde deinen lokalen Jellyfin-Server, um Folgen auf deinem TV abzuspielen sowie Gesehen-Status und Merkliste (Favoriten) in beide Richtungen zu synchronisieren.",
       jfNotConnected: "Nicht verbunden",
       jfConnectedTo: (name, count) => `Verbunden: ${name} (${count} SP-Folgen)`,
       jfUrlLabel: "Jellyfin Server-URL (lokale IP oder Domain)",
@@ -1385,12 +1587,15 @@
       jfConnectBtn: "Verbinden & Mediathek scannen",
       jfConnecting: "Verbinde...",
       jfDisconnectBtn: "Trennen",
-      jfSyncWatchedBtn: "Gesehen-Stand synchronisieren",
-      jfSyncWatchedDone: (watchedCnt, totalCnt) => `\u2713 Synchronisiert: ${watchedCnt} gesehene Folgen aus Jellyfin übernommen (${totalCnt} Folgen in Mediathek).`,
+      jfSyncWatchedBtn: "Gesehen & Merkliste synchronisieren",
+      jfSyncWatchedDone: (watchedCnt, favCnt, totalCnt) => `\u2713 Synchronisiert: ${watchedCnt} gesehen & ${favCnt} Favoriten aus Jellyfin übernommen (${totalCnt} Folgen in Mediathek).`,
+      jfFavAddedToast: (code) => `\u2605 ${code} zu Jellyfin-Favoriten hinzugefügt`,
+      jfFavRemovedToast: (code) => `\u2606 ${code} aus Jellyfin-Favoriten entfernt`,
+      jfFavSyncErrToast: (code) => `${code}: Konnte nicht mit Jellyfin-Favoriten synchronisiert werden`,
       jfTargetTvLabel: "Ausgewählter TV / Jellyfin-Player",
       jfRefreshBtn: "TVs suchen",
       jfNoTvFound: "Kein aktiver TV/Player gefunden (bitte Jellyfin am TV öffnen)",
-      jfConnectSuccess: (srv, eps, watchedCnt, tvs) => `Erfolgreich mit „${srv}“ verbunden! ${eps} South-Park-Folgen erkannt, ${watchedCnt} gesehene Folgen synchronisiert, ${tvs} aktive(r) TV/Player gefunden.`,
+      jfConnectSuccess: (srv, eps, watchedCnt, favCnt, tvs) => `Erfolgreich mit „${srv}“ verbunden! ${eps} South-Park-Folgen erkannt, ${watchedCnt} gesehen & ${favCnt} Favoriten synchronisiert, ${tvs} aktive(r) TV/Player gefunden.`,
       secDataTitle: "Merkliste & Gesehen-Daten",
       clearUserDataText: "Merkliste & Gesehen-Status zurücksetzen",
       clearUserDataDone: "Merkliste & Gesehen-Status wurden geleert!",
@@ -1402,15 +1607,31 @@
       modalInLib: "\u2713 In Jellyfin-Mediathek",
       modalNotInLib: "Nicht in lokaler Mediathek erkannt",
       cardCastTitle: "Auf Jellyfin-TV abspielen",
+      secPrivacyTitle: "\ud83d\udd12 Datenschutz & Datenverarbeitung",
+      secPrivacyDesc: "Alle Einstellungen, deine Merkliste und dein Gesehen-Status bleiben lokal in deinem Browser. Anfragen gehen nur direkt an deinen eigenen Jellyfin-Server – ohne eigenes Backend, Tracking oder Weitergabe an Dritte.",
+      openPrivacyBtnText: "Datenschutz-Hinweis anzeigen",
+      privacyLinkText: "Datenschutz",
+      privacyModalTitle: "\ud83d\udd12 Datenschutz-Hinweis",
+      privacyIntro: "Transparenz darüber, welche Daten diese App speichert und wohin sie gesendet werden:",
+      privacyItems: [
+        "<strong>Kein eigener Server &amp; kein Tracking:</strong> Diese Web-App läuft vollständig lokal in deinem Browser. Es gibt kein Backend des Betreibers, keine Analyse-Tools, keine Werbung und keine Tracking-Cookies.",
+        "<strong>Direkte Kommunikation nur mit deinem Jellyfin-Server:</strong> Wenn du Jellyfin verbindest, sendet dein Browser Anfragen ausschließlich direkt an die von dir eingetragene Server-URL (z. B. um South-Park-Folgen zu erkennen, Gesehen-Status und Merkliste/Favoriten in beide Richtungen abzugleichen, aktive TV-Sessions anzuzeigen und die Wiedergabe zu starten). Es werden keine Zugangsdaten oder Nutzungsdaten an andere Server weitergeleitet.",
+        "<strong>Kein dauerhaftes Speichern des Passworts:</strong> Dein Jellyfin-Passwort wird nur einmalig beim Login direkt an deinen Jellyfin-Server gesendet, um ein Access Token zu erhalten. Das Passwort selbst wird nicht gespeichert.",
+        "<strong>Lokale Speicherung im Browser (localStorage):</strong> Einstellungen (Sprache, Figurenfilter, Anzeigeoptionen), Merkliste, Gesehen-Status, deine Jellyfin-Server-URL, dein Benutzername, das Access Token / der API-Key, eine zufällige Geräte-ID sowie die Episoden-Zuordnung werden ausschließlich lokal auf deinem Gerät gespeichert.",
+        "<strong>Schriftarten (Google Fonts):</strong> Zum Laden der Schriftarten („Baloo 2“ und „Nunito“) stellt dein Browser eine Verbindung zu Google Fonts her. Dabei wird technisch bedingt deine IP-Adresse an Google übermittelt.",
+        "<strong>Kontrolle &amp; Löschung:</strong> Du kannst die Jellyfin-Verbindung in den Einstellungen jederzeit über „Trennen“ entfernen (Token, Benutzer-ID und Episoden-Zuordnung werden gelöscht) und deine lokale Merkliste sowie den Gesehen-Status vollständig zurücksetzen."
+      ],
+      privacyOk: "Verstanden",
       footer: "Inoffizielles Fan-Projekt \u00b7 South Park \u00a9 Comedy Central / Trey Parker &amp; Matt Stone \u00b7 Deutsch &amp; Englisch"
     },
     en: {
       pageTitle: "South Park Episode Finder",
-      metaDesc: "Search and filter all 338 South Park episodes by main characters, seasons, themes, running gags, and memes.",
+      metaDesc: `Search and filter all ${DATA.length} South Park episodes (Seasons 1–29 & Specials) by main characters, themes, running gags, and memes.`,
       badge: "QUIET LITTLE MOUNTAIN TOWN",
       heroTitle: "The South\u00a0Park<br>Episode\u2011Finder",
-      heroSub: `All ${DATA.length} episodes \u00b7 filter by main characters, seasons, themes, or running gags.`,
-      searchPlaceholder: "e.g. Towelie, They took our jobs, S8E7, ManBearPig, Warcraft...",
+      heroSub: `All ${DATA.length} episodes \u00b7 Seasons 1\u201329 &amp; Specials \u00b7 filter by characters, themes, or running gags.`,
+      searchPlaceholder: "e.g. Ike, S29, S10-S14, 2020-2026, -Randy, canada | christmas...",
+      searchHint: "Tip: Use <b>S29</b>, <b>S8E7</b>, <b>S10-S14</b>, <b>2020-2026</b>, <b>-term</b> (exclude) or <b>|</b> (or).",
       randomBtn: "Random",
       favBtn: "Watchlist",
       unwatchedBtn: "Unwatched",
@@ -1418,47 +1639,86 @@
       charFilterTitle: "Character Scan (Main Characters & Appearances)",
       roleMain: "Main Character Only",
       roleAll: "All Appearances",
-      themeFilterTitle: "Themes & Categories",
+      themeFilterTitle: "Themes & Categories (multi-select)",
+      themeAnd: "AND (all)",
+      themeOr: "OR (any)",
       eraLabel: "Era / Years",
       seasonLabel: "Season",
+      yearLabel: "Year",
       moreCharLabel: "All Characters (A–Z)",
+      char2Label: "2nd Character (Duo)",
+      formatLabel: "Format",
       sortLabel: "Sort By",
       allChars: "All Characters",
+      noSecondChar: "No 2nd character",
       allThemes: "All Themes",
-      allEras: "All Eras (1997–2025)",
+      allYears: "All Years",
+      allEras: "All Eras (1997–2026)",
       eraClassic: "Classic Era (S1–S5 · 1997–2001)",
       eraGolden: "Golden Era (S6–S14 · 2002–2010)",
       eraModern: "Modern Era (S15–S23 · 2011–2019)",
-      eraNew: "Pandemic & New Era (S24–S28 & Specials)",
+      eraNew: "Pandemic & New Era (S24–S29 & Specials)",
       allSeasons: "All Seasons",
       specials: "Specials (Movies / Events)",
       seasonPrefix: "Season ",
-      sortAsc: "Chronological (S1 \u2192 S28)",
-      sortDesc: "Newest First (S28 \u2192 S1)",
+      formatAll: "All Formats",
+      formatRegular: "Regular Episodes (S1–S29)",
+      formatSpecials: "Specials / Movies Only",
+      formatMulti: "Multi-Part Only",
+      formatKenny: "Kenny Dies",
+      formatQuote: "With Iconic Quote",
+      sortAsc: "Chronological (S1 \u2192 S29)",
+      sortDesc: "Newest First (S29 \u2192 S1)",
       sortRel: "Best Match / Relevance",
+      sortShuffle: "Shuffle / Random Order",
+      sortCast: "Largest Cast First",
       resetFilters: "Reset all filters",
       loadMore: "Show more episodes",
       emptyTitle: "Nothing found, dude.",
       emptyDesc: "Try another search term, character, or reset your active filters.",
-      metaAll: (n) => `<b>${n}</b> episodes \u2013 all seasons &amp; specials. Tap any card for full character breakdown &amp; details.`,
+      metaAll: (n) => `<b>${n}</b> episodes \u2013 all seasons (1\u201329) &amp; specials. Tap any card for details.`,
       metaFiltered: (n, total) => `Showing <b>${n}</b> of ${total} episodes`,
       mainLabel: "Main character(s):",
       alsoLabel: "Also featuring:",
+      chipQuery: (q) => `Query: ${q}`,
+      chipChar: (c, mode) => `${c} (${mode === 'main' ? 'Main' : 'All'})`,
+      chipChar2: (c) => `+ ${c}`,
+      chipFavs: "Watchlist",
+      chipUnwatched: "Unwatched",
       themes: {
-        holiday: "Holidays (Christmas/Halloween)",
+        holiday: "Holidays",
+        christmas: "Christmas",
+        halloween: "Halloween",
         parody: "Movie & Pop Parodies",
         politics: "Politics & Society",
+        canada: "Canada",
+        school: "School & Kids",
+        celebs: "Celebrities",
+        internet: "Internet & Social Media",
+        gaming: "Gaming & AI",
         scifi: "Aliens, Sci-Fi & Mystery",
-        gaming: "Gaming, AI & Internet",
         music: "Music & Musicals",
+        sports: "Sports",
+        money: "Money & Business",
+        family: "Family & Parents",
         crime: "Crime, Revenge & Action",
         religion: "Religion, Heaven & Hell",
         superhero: "Superheroes (Coon / Chaos)",
         tegridy: "Tegridy Farms",
+        banned: "Banned / Controversial",
         multipart: "Multi-Part & Specials",
         kennyDies: "Kenny Dies"
       },
       gags: [
+        { q: "S29", label: "New: Season 29" },
+        { q: "Ike", label: "Ike" },
+        { q: "Looksmaxxing", label: "Looksmaxxing" },
+        { q: "GTA VI", label: "GTA VI" },
+        { q: "Labubu", label: "Labubu" },
+        { q: "Sora", label: "Sora / AI" },
+        { q: "Donald Trump", label: "Donald Trump" },
+        { q: "Tegridy", label: "Tegridy Farms" },
+        { q: "Tweek Craig", label: "Tweek & Craig" },
         { q: "They Took Our Jobs", label: "They Took Our Jobs" },
         { q: "Towelie", label: "Towelie" },
         { q: "ManBearPig", label: "ManBearPig" },
@@ -1471,8 +1731,7 @@
         { q: "Member Berries", label: "Member Berries" },
         { q: "Fishsticks", label: "Fishsticks / Kanye" },
         { q: "Lorde", label: "I Am Lorde" },
-        { q: "Scientology", label: "Scientology" },
-        { q: "ChatGPT", label: "ChatGPT / AI" }
+        { q: "Scientology", label: "Scientology" }
       ],
       modalMainChars: "Main Characters in this Episode (tap to filter)",
       modalSuppChars: "Supporting Characters",
@@ -1499,8 +1758,11 @@
       prefDualLangLabel: "Second Language in Episode Details",
       optDualOn: "Show (EN + DE Description)",
       optDualOff: "Hide",
+      prefSyncFavsLabel: "Sync Watchlist / Favorites with Jellyfin (2-way)",
+      optSyncFavsOn: "Enabled (Website \u2194 Jellyfin Favorites)",
+      optSyncFavsOff: "Disabled (local only)",
       secJfTitle: "\ud83d\udcfa Jellyfin & TV Cast",
-      secJfDesc: "Connect your local Jellyfin server to cast and play selected South Park episodes directly on any Jellyfin-connected TV.",
+      secJfDesc: "Connect your local Jellyfin server to cast episodes to your TV and sync watched status and Watchlist (Favorites) in both directions.",
       jfNotConnected: "Not connected",
       jfConnectedTo: (name, count) => `Connected: ${name} (${count} SP episodes)`,
       jfUrlLabel: "Jellyfin Server URL (local IP or domain)",
@@ -1513,12 +1775,15 @@
       jfConnectBtn: "Connect & Scan Library",
       jfConnecting: "Connecting...",
       jfDisconnectBtn: "Disconnect",
-      jfSyncWatchedBtn: "Sync Watched Status",
-      jfSyncWatchedDone: (watchedCnt, totalCnt) => `\u2713 Synced: ${watchedCnt} watched episodes imported from Jellyfin (${totalCnt} episodes in library).`,
+      jfSyncWatchedBtn: "Sync Watched & Watchlist",
+      jfSyncWatchedDone: (watchedCnt, favCnt, totalCnt) => `\u2713 Synced: ${watchedCnt} watched & ${favCnt} favorites imported from Jellyfin (${totalCnt} episodes in library).`,
+      jfFavAddedToast: (code) => `\u2605 ${code} added to Jellyfin favorites`,
+      jfFavRemovedToast: (code) => `\u2606 ${code} removed from Jellyfin favorites`,
+      jfFavSyncErrToast: (code) => `${code}: Could not sync with Jellyfin favorites`,
       jfTargetTvLabel: "Selected Target TV / Jellyfin Player",
       jfRefreshBtn: "Scan TVs",
       jfNoTvFound: "No active TV/player found (open Jellyfin app on your TV)",
-      jfConnectSuccess: (srv, eps, watchedCnt, tvs) => `Connected to "${srv}"! Found ${eps} South Park episodes, synced ${watchedCnt} watched episodes, and found ${tvs} active TV/player(s).`,
+      jfConnectSuccess: (srv, eps, watchedCnt, favCnt, tvs) => `Connected to "${srv}"! Found ${eps} South Park episodes, synced ${watchedCnt} watched & ${favCnt} favorites, and found ${tvs} active TV/player(s).`,
       secDataTitle: "Watchlist & Watched Data",
       clearUserDataText: "Reset Watchlist & Watched Status",
       clearUserDataDone: "Watchlist & Watched status cleared!",
@@ -1530,6 +1795,21 @@
       modalInLib: "\u2713 In Jellyfin Library",
       modalNotInLib: "Not detected in local library",
       cardCastTitle: "Cast to Jellyfin TV",
+      secPrivacyTitle: "\ud83d\udd12 Privacy & Data Handling",
+      secPrivacyDesc: "All preferences, your watchlist, and watched status stay locally in your browser. Requests are sent solely and directly to your own Jellyfin server—no backend server, no tracking, and no third-party data sharing.",
+      openPrivacyBtnText: "View full privacy notice",
+      privacyLinkText: "Privacy",
+      privacyModalTitle: "\ud83d\udd12 Privacy Notice",
+      privacyIntro: "How this app handles and stores your data:",
+      privacyItems: [
+        "<strong>No operator server &amp; no tracking:</strong> This app runs entirely in your browser. There is no operator backend, no analytics, no ads, and no tracking cookies.",
+        "<strong>Direct connection to your Jellyfin server only:</strong> When you connect Jellyfin, your browser sends requests strictly and directly to the server URL you enter (to match South Park episodes, sync watched status and Watchlist/Favorites both ways, list active TV sessions, and start playback). No credentials or usage data are sent anywhere else.",
+        "<strong>Password is not stored:</strong> Your Jellyfin password is only sent once during login directly to your Jellyfin server to obtain an access token. The password itself is never stored.",
+        "<strong>Local browser storage (localStorage):</strong> Preferences (language, character filter, display options), watchlist, watched status, your Jellyfin server URL, username, access token / API key, a random device ID, and episode mappings are stored solely on your device.",
+        "<strong>Web fonts (Google Fonts):</strong> To load the 'Baloo 2' and 'Nunito' fonts, your browser connects to Google Fonts, which technically transmits your IP address to Google.",
+        "<strong>Control &amp; deletion:</strong> You can disconnect Jellyfin at any time in Settings (removing the token, user ID, and episode map) and reset your local watchlist and watched status completely."
+      ],
+      privacyOk: "Got it",
       footer: "Unofficial fan project \u00b7 South Park \u00a9 Comedy Central / Trey Parker &amp; Matt Stone \u00b7 German &amp; English"
     }
   };
@@ -1542,11 +1822,11 @@
     { name: "Kenny", color: "#e8722c" },
     { name: "Butters", color: "#49a6a6" },
     { name: "Randy", color: "#6e5695" },
+    { name: "Ike", color: "#4d7ea8" },
     { name: "Mr. Garrison", color: "#769a4c" },
     { name: "Chef", color: "#8d5524" },
     { name: "Wendy", color: "#b54886" },
     { name: "Jimmy", color: "#c98a2c" },
-    { name: "Ike", color: "#4d7ea8" },
     { name: "Towelie", color: "#6fa8dc" },
     { name: "PC Principal", color: "#2d4059" },
     { name: "Mr. Mackey", color: "#5c768d" },
@@ -1554,29 +1834,76 @@
     { name: "Craig", color: "#2b589a" },
     { name: "Tweek", color: "#d4a338" },
     { name: "Tolkien", color: "#6c4675" },
+    { name: "Clyde", color: "#8b5a2b" },
     { name: "Timmy", color: "#cc444b" },
+    { name: "Tuong Lu Kim", color: "#b5651d" },
     { name: "Mr. Hankey", color: "#7b4b2a" },
     { name: "Terrance & Phillip", color: "#d62828" },
     { name: "Satan", color: "#9b2226" },
+    { name: "Jesus", color: "#d4af37" },
     { name: "Al Gore", color: "#386641" },
     { name: "Sharon", color: "#9d6b53" },
     { name: "Liane", color: "#e07a5f" }
   ];
 
   const THEME_KEYS = [
-    "holiday", "parody", "politics", "scifi", "gaming", "music",
-    "crime", "religion", "superhero", "tegridy", "multipart", "kennyDies"
+    "holiday", "christmas", "halloween", "parody", "politics", "canada",
+    "school", "celebs", "internet", "gaming", "scifi", "music",
+    "sports", "money", "family", "crime", "religion", "superhero",
+    "tegridy", "banned", "multipart", "kennyDies"
   ];
+
+  // Bilingual synonyms for smart query expansion
+  const SYNONYMS = {
+    weihnachten: ["christmas", "holiday", "santa", "hankey"],
+    christmas: ["weihnachten", "holiday", "santa", "hankey"],
+    halloween: ["spooky", "gruselig", "korn", "holiday"],
+    kanada: ["canada", "terranc", "ike", "scott"],
+    canada: ["kanada", "terrance", "ike"],
+    ki: ["ai", "chatgpt", "sora", "robot", "awesom-o"],
+    ai: ["ki", "chatgpt", "sora", "robot", "awesom-o"],
+    aliens: ["scifi", "alien", "visitor", "ufo"],
+    alien: ["scifi", "aliens", "visitor", "ufo"],
+    schule: ["school", "garrison", "mackey", "pc principal"],
+    school: ["schule", "garrison", "mackey", "pc principal"],
+    drogen: ["tegridy", "weed", "towelie", "meth"],
+    weed: ["tegridy", "drogen", "towelie"],
+    gras: ["tegridy", "weed", "towelie"],
+    geld: ["money", "business", "amazon", "bitcoin", "nft"],
+    money: ["geld", "business", "amazon", "bitcoin", "nft"],
+    zensiert: ["banned", "muhammad", "200", "201", "cartoon wars"],
+    banned: ["zensiert", "muhammad", "200", "201", "cartoon wars"],
+    superhelden: ["superhero", "coon", "mysterion", "professor chaos"],
+    superhero: ["superhelden", "coon", "mysterion", "professor chaos"],
+    kinder: ["school", "ike", "butters", "wendy"],
+    familie: ["family", "randy", "sharon", "gerald", "shelley", "ike", "liane"],
+    family: ["familie", "randy", "sharon", "gerald", "shelley", "ike", "liane"],
+    promis: ["celebs", "celebrity", "kanye", "tom cruise", "paris hilton", "trump"],
+    celebrity: ["celebs", "promis", "kanye", "tom cruise", "trump"],
+    sport: ["sports", "baseball", "football", "sarcastaball", "olympics", "wrestling"],
+    musik: ["music", "musical", "lorde", "faith + 1", "band", "korn"],
+    music: ["musik", "musical", "lorde", "faith + 1", "band", "korn"],
+    krieg: ["crime", "war", "imaginationland", "ukraine"],
+    gaming: ["warcraft", "gta", "console", "xbox", "playstation", "nintendo", "minecraft", "chinpokomon"],
+    zocken: ["gaming", "warcraft", "gta", "xbox", "playstation", "nintendo", "minecraft"],
+    trump: ["donald trump", "garrison"],
+    token: ["tolkien"]
+  };
 
   // ---- Filter State ----
   const state = {
     q: "",
     char: "",
+    char2: "",
     roleMode: (JF && JF.userPrefs && JF.userPrefs.defaultRole) ? JF.userPrefs.defaultRole : "main", // "main" | "all"
-    theme: "",
+    themes: [],
+    themeMode: "and", // "and" | "or"
     era: "",
     season: "",
+    year: "",
+    format: "",
     sort: "asc",
+    shuffleSeed: Math.floor(Math.random() * 100000),
     onlyFavs: false,
     onlyUnwatched: false,
     limit: 60
@@ -1584,6 +1911,7 @@
 
   let currentFilteredList = [];
   let activeModalEp = null;
+  let syncToastTimer = null;
 
   // ---- DOM Elements ----
   const searchInput = document.getElementById('search');
@@ -1591,10 +1919,16 @@
   const randomBtn = document.getElementById('randomBtn');
   const charStrip = document.getElementById('charStrip');
   const themeStrip = document.getElementById('themeStrip');
+  const themeAndBtn = document.getElementById('themeAndBtn');
+  const themeOrBtn = document.getElementById('themeOrBtn');
   const eraSelect = document.getElementById('eraSelect');
   const seasonSelect = document.getElementById('seasonSelect');
+  const yearSelect = document.getElementById('yearSelect');
   const charSelect = document.getElementById('charSelect');
+  const char2Select = document.getElementById('char2Select');
+  const formatSelect = document.getElementById('formatSelect');
   const sortSelect = document.getElementById('sortSelect');
+  const activeFiltersBar = document.getElementById('activeFiltersBar');
   const chipsContainer = document.getElementById('chips');
   const roleMainBtn = document.getElementById('roleMainBtn');
   const roleAllBtn = document.getElementById('roleAllBtn');
@@ -1606,6 +1940,17 @@
   const loadMoreBtn = document.getElementById('loadMoreBtn');
   const favFilterBtn = document.getElementById('favFilterBtn');
   const watchedFilterBtn = document.getElementById('watchedFilterBtn');
+  const syncToastEl = document.getElementById('syncToast');
+
+  function showSyncToast(msg, type) {
+    if (!syncToastEl) return;
+    syncToastEl.textContent = msg;
+    syncToastEl.className = `sync-toast show ${type || ''}`;
+    if (syncToastTimer) clearTimeout(syncToastTimer);
+    syncToastTimer = setTimeout(() => {
+      syncToastEl.className = 'sync-toast';
+    }, 2600);
+  }
 
   function epKey(ep) {
     return `S${ep.s}E${ep.e}`;
@@ -1619,6 +1964,33 @@
   function norm(s) {
     return (s || '').toLowerCase()
       .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+  }
+
+  function epHasTheme(ep, tk) {
+    if (tk === 'kennyDies') return Boolean(ep.kennyDies);
+    return Array.isArray(ep.themes) && ep.themes.includes(tk);
+  }
+
+  function countThemeEpisodes(tk) {
+    let n = 0;
+    for (const ep of DATA) {
+      if (epHasTheme(ep, tk)) n++;
+    }
+    return n;
+  }
+
+  function getAllUniqueYears() {
+    const years = new Set();
+    for (const ep of DATA) {
+      if (ep.year) years.add(ep.year);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }
+
+  function shuffleRank(ep, seed) {
+    const code = (ep.s + 3) * 131 + ep.e * 17 + seed;
+    const x = Math.sin(code) * 10000;
+    return x - Math.floor(x);
   }
 
   // Count how many episodes a character has in current roleMode
@@ -1643,6 +2015,76 @@
       .sort((a, b) => a[0].localeCompare(b[0]));
   }
 
+  function getMaxSeason() {
+    let m = 29;
+    for (const ep of DATA) {
+      if (ep.s > m) m = ep.s;
+    }
+    return m;
+  }
+
+  function tokenizeQueryBranch(branch) {
+    const tokens = [];
+    const re = /(-?"[^"]+"|-?\S+)/g;
+    let m;
+    while ((m = re.exec(branch)) !== null) {
+      let raw = m[1];
+      let negate = false;
+      if (raw.startsWith('-') && raw.length > 1) {
+        negate = true;
+        raw = raw.slice(1);
+      }
+      if (raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2) {
+        raw = raw.slice(1, -1);
+      }
+      if (raw) tokens.push({ term: norm(raw), negate });
+    }
+    return tokens;
+  }
+
+  function tokenMatchesHay(term, hay) {
+    if (!term) return true;
+    if (hay.includes(term)) return true;
+    const syns = SYNONYMS[term];
+    if (syns && syns.some(s => hay.includes(norm(s)))) return true;
+    return false;
+  }
+
+  function renderActiveFilterChips() {
+    const t = I18N[lang];
+    const items = [];
+    if (state.q.trim()) items.push({ type: 'q', label: t.chipQuery(state.q.trim()) });
+    if (state.char) items.push({ type: 'char', label: t.chipChar(state.char, state.roleMode) });
+    if (state.char2) items.push({ type: 'char2', label: t.chipChar2(state.char2) });
+    for (const th of state.themes) {
+      items.push({ type: 'theme', val: th, label: t.themes[th] || th });
+    }
+    if (state.era) {
+      const eraMap = { classic: 'S1–S5', golden: 'S6–S14', modern: 'S15–S23', new: 'S24–S29+' };
+      items.push({ type: 'era', label: eraMap[state.era] || state.era });
+    }
+    if (state.season !== '') {
+      items.push({ type: 'season', label: state.season === '0' ? t.specials : `${t.seasonPrefix}${state.season}` });
+    }
+    if (state.year) items.push({ type: 'year', label: `${state.year}` });
+    if (state.format) {
+      const fMap = {
+        regular: t.formatRegular,
+        specials: t.formatSpecials,
+        multi: t.formatMulti,
+        kenny: t.formatKenny,
+        quote: t.formatQuote
+      };
+      items.push({ type: 'format', label: fMap[state.format] || state.format });
+    }
+    if (state.onlyFavs) items.push({ type: 'favs', label: `\u2605 ${t.chipFavs}` });
+    if (state.onlyUnwatched) items.push({ type: 'unwatched', label: t.chipUnwatched });
+
+    activeFiltersBar.innerHTML = items.map(it =>
+      `<button type="button" class="af-chip" data-af-type="${it.type}" ${it.val ? `data-af-val="${it.val}"` : ''}>${it.label} <span class="x">&times;</span></button>`
+    ).join('');
+  }
+
   // ---- Build Filter Controls ----
   function renderFilterControls() {
     const t = I18N[lang];
@@ -1663,6 +2105,7 @@
     document.getElementById('heroTitle').innerHTML = t.heroTitle;
     document.getElementById('heroSub').innerHTML = t.heroSub;
     searchInput.placeholder = t.searchPlaceholder;
+    document.getElementById('searchHint').innerHTML = t.searchHint;
     document.getElementById('randomBtnText').textContent = t.randomBtn;
     document.getElementById('favFilterLabel').textContent = t.favBtn;
     document.getElementById('favCountBadge').textContent = `(${favSet.size})`;
@@ -1676,9 +2119,17 @@
     roleAllBtn.classList.toggle('active', state.roleMode === 'all');
 
     document.getElementById('themeFilterTitle').textContent = t.themeFilterTitle;
+    themeAndBtn.textContent = t.themeAnd;
+    themeOrBtn.textContent = t.themeOr;
+    themeAndBtn.classList.toggle('active', state.themeMode === 'and');
+    themeOrBtn.classList.toggle('active', state.themeMode === 'or');
+
     document.getElementById('eraLabel').textContent = t.eraLabel;
     document.getElementById('seasonLabel').textContent = t.seasonLabel;
+    document.getElementById('yearLabel').textContent = t.yearLabel;
     document.getElementById('moreCharLabel').textContent = t.moreCharLabel;
+    document.getElementById('char2Label').textContent = t.char2Label;
+    document.getElementById('formatLabel').textContent = t.formatLabel;
     document.getElementById('sortLabel').textContent = t.sortLabel;
     document.getElementById('resetFiltersText').textContent = t.resetFilters;
     loadMoreBtn.textContent = t.loadMore;
@@ -1687,6 +2138,8 @@
     document.getElementById('emptyResetBtn').textContent = t.resetFilters;
     document.getElementById('offlineBanner').textContent = t.offlineText;
     document.getElementById('footerText').innerHTML = t.footer;
+    const footerPrivBtn = document.getElementById('footerPrivacyBtn');
+    if (footerPrivBtn) footerPrivBtn.textContent = t.privacyLinkText;
 
     // Character Strip
     let charHtml = `<button type="button" class="f-btn ${state.char === '' ? 'active' : ''}" data-char="">${t.allChars} <span class="cnt">${DATA.length}</span></button>`;
@@ -1701,11 +2154,12 @@
     }
     charStrip.innerHTML = charHtml;
 
-    // Theme Strip
-    let themeHtml = `<button type="button" class="f-btn ${state.theme === '' ? 'active' : ''}" data-theme="">${t.allThemes}</button>`;
+    // Theme Strip (multi-select with counts)
+    let themeHtml = `<button type="button" class="f-btn ${state.themes.length === 0 ? 'active' : ''}" data-theme="">${t.allThemes}</button>`;
     for (const tk of THEME_KEYS) {
-      const isAct = state.theme === tk ? 'active' : '';
-      themeHtml += `<button type="button" class="f-btn ${isAct}" data-theme="${tk}">${t.themes[tk]}</button>`;
+      const cnt = countThemeEpisodes(tk);
+      const isAct = state.themes.includes(tk) ? 'active' : '';
+      themeHtml += `<button type="button" class="f-btn ${isAct}" data-theme="${tk}"><span>${t.themes[tk]}</span> <span class="cnt">${cnt}</span></button>`;
     }
     themeStrip.innerHTML = themeHtml;
 
@@ -1720,27 +2174,54 @@
     eraSelect.value = state.era;
 
     // Season Select
+    const maxS = getMaxSeason();
     let seasonOpts = `<option value="">${t.allSeasons}</option><option value="0">${t.specials}</option>`;
-    for (let s = 1; s <= 28; s++) {
+    for (let s = 1; s <= maxS; s++) {
       seasonOpts += `<option value="${s}">${t.seasonPrefix}${s}</option>`;
     }
     seasonSelect.innerHTML = seasonOpts;
     seasonSelect.value = state.season;
 
-    // All Characters Dropdown
+    // Year Select
+    const years = getAllUniqueYears();
+    let yearOpts = `<option value="">${t.allYears}</option>`;
+    for (const y of years) {
+      yearOpts += `<option value="${y}">${y}</option>`;
+    }
+    yearSelect.innerHTML = yearOpts;
+    yearSelect.value = state.year;
+
+    // All Characters Dropdowns (1st & 2nd Duo Character)
     const allChars = getAllUniqueChars();
     let charOpts = `<option value="">${t.allChars} (${allChars.length})</option>`;
+    let char2Opts = `<option value="">${t.noSecondChar}</option>`;
     for (const [cName, cnt] of allChars) {
       charOpts += `<option value="${cName}">${cName} (${cnt})</option>`;
+      char2Opts += `<option value="${cName}">${cName} (${cnt})</option>`;
     }
     charSelect.innerHTML = charOpts;
     charSelect.value = state.char;
+    char2Select.innerHTML = char2Opts;
+    char2Select.value = state.char2;
+
+    // Format Select
+    formatSelect.innerHTML = `
+      <option value="">${t.formatAll}</option>
+      <option value="regular">${t.formatRegular}</option>
+      <option value="specials">${t.formatSpecials}</option>
+      <option value="multi">${t.formatMulti}</option>
+      <option value="kenny">${t.formatKenny}</option>
+      <option value="quote">${t.formatQuote}</option>
+    `;
+    formatSelect.value = state.format;
 
     // Sort Select
     sortSelect.innerHTML = `
       <option value="asc">${t.sortAsc}</option>
       <option value="desc">${t.sortDesc}</option>
       <option value="rel">${t.sortRel}</option>
+      <option value="shuffle">${t.sortShuffle}</option>
+      <option value="cast">${t.sortCast}</option>
     `;
     sortSelect.value = state.sort;
 
@@ -1754,15 +2235,42 @@
 
   // ---- Filtering & Scoring Logic ----
   function applyFilters() {
-    const nq = norm(state.q.trim());
-    const terms = nq ? nq.split(/\s+/).filter(Boolean) : [];
+    const rawQ = state.q.trim();
+    const nq = norm(rawQ);
 
-    // Support direct S08E07 / 8x07 / s8 e7 queries
+    // Structured shortcuts: S08E07 / 8x07 / SPEC 5 / S29 / S10-S14 / 2020-2026
     let seQueryMatch = null;
+    let specQueryMatch = null;
+    let seasonRangeMatch = null;
+    let yearRangeMatch = null;
+
     const seRegex = nq.match(/^s?(\d{1,2})\s*[ex:]\s*(\d{1,2})$/);
+    const specRegex = nq.match(/^spec(?:ial)?\s*(\d{1,2})$/);
+    const sRangeRegex = nq.match(/^s(\d{1,2})\s*[-–]\s*s?(\d{1,2})$/);
+    const singleSeasonRegex = nq.match(/^(?:s|staffel\s+|season\s+)(\d{1,2})$/);
+    const yRangeRegex = nq.match(/^((?:19|20)\d{2})\s*[-–]\s*((?:19|20)\d{2})$/);
+
     if (seRegex) {
       seQueryMatch = { s: parseInt(seRegex[1], 10), e: parseInt(seRegex[2], 10) };
+    } else if (specRegex) {
+      specQueryMatch = parseInt(specRegex[1], 10);
+    } else if (sRangeRegex) {
+      const a = parseInt(sRangeRegex[1], 10);
+      const b = parseInt(sRangeRegex[2], 10);
+      seasonRangeMatch = { min: Math.min(a, b), max: Math.max(a, b) };
+    } else if (singleSeasonRegex) {
+      const sNum = parseInt(singleSeasonRegex[1], 10);
+      seasonRangeMatch = { min: sNum, max: sNum };
+    } else if (yRangeRegex) {
+      const a = parseInt(yRangeRegex[1], 10);
+      const b = parseInt(yRangeRegex[2], 10);
+      yearRangeMatch = { min: Math.min(a, b), max: Math.max(a, b) };
     }
+
+    const isStructured = Boolean(seQueryMatch || specQueryMatch !== null || seasonRangeMatch || yearRangeMatch);
+    const orBranches = (!isStructured && rawQ)
+      ? rawQ.split('|').map(b => tokenizeQueryBranch(b.trim())).filter(arr => arr.length > 0)
+      : [];
 
     const results = [];
 
@@ -1773,19 +2281,22 @@
       if (state.onlyFavs && !favSet.has(key)) continue;
       if (state.onlyUnwatched && watchedSet.has(key)) continue;
 
-      // 2. Character filter
+      // 2. Character filter (1st & optional 2nd Duo Character)
       if (state.char) {
         const targetArr = state.roleMode === 'main' ? ep.main : ep.chars;
         if (!targetArr || !targetArr.includes(state.char)) continue;
       }
+      if (state.char2) {
+        const targetArr = state.roleMode === 'main' ? ep.main : ep.chars;
+        if (!targetArr || !targetArr.includes(state.char2)) continue;
+      }
 
-      // 3. Theme filter
-      if (state.theme) {
-        if (state.theme === 'kennyDies') {
-          if (!ep.kennyDies) continue;
-        } else if (!ep.themes || !ep.themes.includes(state.theme)) {
-          continue;
-        }
+      // 3. Multi-Theme filter (AND / OR)
+      if (state.themes.length > 0) {
+        const matchedThemes = state.themeMode === 'or'
+          ? state.themes.some(tk => epHasTheme(ep, tk))
+          : state.themes.every(tk => epHasTheme(ep, tk));
+        if (!matchedThemes) continue;
       }
 
       // 4. Era filter
@@ -1801,50 +2312,101 @@
         if (ep.s !== parseInt(state.season, 10)) continue;
       }
 
-      // 6. Search Query (searches across both DE and EN fields!)
+      // 6. Year filter
+      if (state.year) {
+        if (ep.year !== parseInt(state.year, 10)) continue;
+      }
+
+      // 7. Format filter
+      if (state.format) {
+        if (state.format === 'regular' && ep.s === 0) continue;
+        if (state.format === 'specials' && ep.s !== 0) continue;
+        if (state.format === 'multi' && !epHasTheme(ep, 'multipart')) continue;
+        if (state.format === 'kenny' && !ep.kennyDies) continue;
+        if (state.format === 'quote' && !(ep.quote_de || ep.quote_en)) continue;
+      }
+
+      // 8. Search Query (structured or full bilingual + OR / -exclude / synonyms)
       let score = 0;
       if (seQueryMatch) {
         if (ep.s !== seQueryMatch.s || ep.e !== seQueryMatch.e) continue;
         score = 100;
-      } else if (terms.length > 0) {
+      } else if (specQueryMatch !== null) {
+        if (ep.s !== 0 || ep.e !== specQueryMatch) continue;
+        score = 100;
+      } else if (seasonRangeMatch) {
+        if (ep.s < seasonRangeMatch.min || ep.s > seasonRangeMatch.max) continue;
+        score = 50;
+      } else if (yearRangeMatch) {
+        if (ep.year < yearRangeMatch.min || ep.year > yearRangeMatch.max) continue;
+        score = 50;
+      } else if (orBranches.length > 0) {
+        const themeWords = (ep.themes || []).map(tk => `${tk} ${(I18N.de.themes[tk] || '')} ${(I18N.en.themes[tk] || '')}`).join(' ');
         const hay = norm([
           ep.title,
+          ep.title_de || '',
           ...ep.main,
           ...ep.chars,
           ...ep.tags_de,
           ...ep.tags_en,
+          themeWords,
+          ep.kennyDies ? 'kenny dies kenny stirbt' : '',
           ep.desc_de,
           ep.desc_en,
           ep.quote_de || '',
           ep.quote_en || '',
           `S${ep.s}E${ep.e}`,
           `S0${ep.s}E0${ep.e}`,
+          `S${ep.s}`,
+          ep.s === 0 ? `SPEC ${ep.e} special` : '',
           `${ep.year}`
         ].join(' '));
 
-        let matchedAll = true;
-        for (const term of terms) {
-          if (!hay.includes(term)) {
-            matchedAll = false;
-            break;
+        let branchMatched = false;
+        let bestScore = 0;
+        const nTitle = norm(ep.title);
+        const nTitleDe = norm(ep.title_de || '');
+
+        for (const branch of orBranches) {
+          let ok = true;
+          let bScore = 0;
+          for (const tk of branch) {
+            const hit = tokenMatchesHay(tk.term, hay);
+            if (tk.negate) {
+              if (hit) { ok = false; break; }
+            } else {
+              if (!hit) { ok = false; break; }
+              if (nTitle.includes(tk.term) || nTitleDe.includes(tk.term)) bScore += 7;
+              if (ep.main.some(c => norm(c).includes(tk.term))) bScore += 5;
+              if (ep.tags_de.some(tg => norm(tg).includes(tk.term)) || ep.tags_en.some(tg => norm(tg).includes(tk.term))) bScore += 5;
+              if (ep.chars.some(c => norm(c).includes(tk.term))) bScore += 3;
+              bScore += 1;
+            }
           }
-          if (norm(ep.title).includes(term)) score += 6;
-          if (ep.main.some(c => norm(c).includes(term))) score += 5;
-          if (ep.tags_de.some(tg => norm(tg).includes(term)) || ep.tags_en.some(tg => norm(tg).includes(term))) score += 5;
-          if (ep.chars.some(c => norm(c).includes(term))) score += 3;
-          score += 1;
+          if (ok) {
+            branchMatched = true;
+            if (bScore > bestScore) bestScore = bScore;
+          }
         }
-        if (!matchedAll) continue;
+        if (!branchMatched) continue;
+        score = bestScore;
       }
 
       results.push({ ep, score });
     }
 
     // Sort results
-    const effectiveSort = (terms.length > 0 && state.sort === 'rel') ? 'rel' : state.sort;
+    const effectiveSort = (orBranches.length > 0 && state.sort === 'rel') ? 'rel' : state.sort;
     results.sort((a, b) => {
       if (effectiveSort === 'rel' && b.score !== a.score) {
         return b.score - a.score;
+      }
+      if (effectiveSort === 'shuffle') {
+        return shuffleRank(a.ep, state.shuffleSeed) - shuffleRank(b.ep, state.shuffleSeed);
+      }
+      if (effectiveSort === 'cast') {
+        const cDiff = (b.ep.chars.length - a.ep.chars.length) || (b.ep.main.length - a.ep.main.length);
+        if (cDiff !== 0) return cDiff;
       }
       const orderA = (a.ep.s === 0 ? 24.5 : a.ep.s) * 100 + a.ep.e;
       const orderB = (b.ep.s === 0 ? 24.5 : b.ep.s) * 100 + b.ep.e;
@@ -1859,9 +2421,12 @@
     return Boolean(
       state.q.trim() ||
       state.char ||
-      state.theme ||
+      state.char2 ||
+      state.themes.length > 0 ||
       state.era ||
       state.season !== '' ||
+      state.year ||
+      state.format ||
       state.onlyFavs ||
       state.onlyUnwatched
     );
@@ -1875,6 +2440,7 @@
     favFilterBtn.classList.toggle('active', state.onlyFavs);
     watchedFilterBtn.classList.toggle('active', state.onlyUnwatched);
     document.getElementById('favCountBadge').textContent = `(${favSet.size})`;
+    renderActiveFilterChips();
 
     if (total === 0) {
       grid.innerHTML = '';
@@ -1896,6 +2462,10 @@
       const key = epKey(ep);
       const isFav = favSet.has(key);
       const isWatched = watchedSet.has(key);
+      const primaryTitle = (lang === 'de' && ep.title_de) ? ep.title_de : ep.title;
+      const altTitle = (lang === 'de' && ep.title_de && ep.title_de !== ep.title)
+        ? ep.title
+        : (lang === 'en' && ep.title_de && ep.title_de !== ep.title ? ep.title_de : '');
       const desc = lang === 'de' ? ep.desc_de : ep.desc_en;
       const quote = lang === 'de' ? ep.quote_de : ep.quote_en;
       const tags = (lang === 'de' ? ep.tags_de : ep.tags_en).slice(0, 3);
@@ -1910,11 +2480,12 @@
           ${inJfLib ? `<span class="avail-tag" title="Jellyfin">JF</span>` : ''}
           <div class="card-actions">
             ${jfConnected ? `<button type="button" class="mini-act cast-card-btn" data-act="cast" data-key="${key}" title="${t.cardCastTitle}">\ud83d\udcfa</button>` : ''}
-            <button type="button" class="mini-act ${isFav ? 'fav-on' : ''}" data-act="fav" data-key="${key}" title="Watchlist">${isFav ? '\u2605' : '\u2606'}</button>
+            <button type="button" class="mini-act ${isFav ? 'fav-on' : ''}" data-act="fav" data-key="${key}" title="${t.favBtn}">${isFav ? '\u2605' : '\u2606'}</button>
             <button type="button" class="mini-act ${isWatched ? 'watch-on' : ''}" data-act="watch" data-key="${key}" title="Watched">\u2713</button>
           </div>
         </div>
-        <h3>${ep.title}</h3>
+        <h3>${primaryTitle}</h3>
+        ${altTitle ? `<div class="ep-orig-title">${altTitle}</div>` : ''}
         ${quote ? `<div class="quote">&ldquo;${quote}&rdquo;</div>` : ''}
         <p class="desc">${desc}</p>
         <div class="meta-line">
@@ -1931,12 +2502,24 @@
   function openEpisodeModal(ep) {
     activeModalEp = ep;
     const t = I18N[lang];
-    const key = epKey(ep);
     const modal = document.getElementById('epModal');
 
     document.getElementById('modalSe').textContent = formatSeCode(ep);
     document.getElementById('modalYear').textContent = ep.year;
-    document.getElementById('modalTitle').textContent = ep.title;
+    const primaryTitle = (lang === 'de' && ep.title_de) ? ep.title_de : ep.title;
+    const altTitle = (lang === 'de' && ep.title_de && ep.title_de !== ep.title)
+      ? ep.title
+      : (lang === 'en' && ep.title_de && ep.title_de !== ep.title ? ep.title_de : '');
+    document.getElementById('modalTitle').textContent = primaryTitle;
+    const altTitleEl = document.getElementById('modalAltTitle');
+    if (altTitleEl) {
+      if (altTitle) {
+        altTitleEl.textContent = altTitle;
+        altTitleEl.style.display = 'block';
+      } else {
+        altTitleEl.style.display = 'none';
+      }
+    }
 
     const quote = lang === 'de' ? ep.quote_de : ep.quote_en;
     const quoteEl = document.getElementById('modalQuote');
@@ -1996,7 +2579,17 @@
     document.getElementById('epModal').classList.remove('open');
     document.getElementById('iosModal').classList.remove('open');
     document.getElementById('settingsModal').classList.remove('open');
+    document.getElementById('privacyModal').classList.remove('open');
     activeModalEp = null;
+  }
+
+  function openPrivacyModal() {
+    const t = I18N[lang];
+    document.getElementById('privacyModalTitle').textContent = t.privacyModalTitle;
+    document.getElementById('privacyIntro').textContent = t.privacyIntro;
+    document.getElementById('privacyList').innerHTML = t.privacyItems.map(item => `<li>${item}</li>`).join('');
+    document.getElementById('privacyOkBtn').textContent = t.privacyOk;
+    document.getElementById('privacyModal').classList.add('open');
   }
 
   // ---- Jellyfin & Settings UI Logic ----
@@ -2011,8 +2604,11 @@
           const dev = s.DeviceName || s.Client || 'TV';
           const client = s.Client ? ` (${s.Client})` : '';
           const user = s.UserName ? ` \u00b7 ${s.UserName}` : '';
+          const limited = (s.SupportsRemoteControl === false && s.SupportsMediaControl === false)
+            ? (lang === 'de' ? ' \u00b7 Cast begrenzt' : ' \u00b7 limited cast')
+            : '';
           const sel = s.Id === selectedId ? 'selected' : '';
-          return `<option value="${s.Id}" ${sel}>\ud83d\udcfa ${dev}${client}${user}</option>`;
+          return `<option value="${s.Id}" ${sel}>\ud83d\udcfa ${dev}${client}${user}${limited}</option>`;
         }).join('');
 
     const modalSel = document.getElementById('modalTvSelect');
@@ -2049,29 +2645,41 @@
     populateTvDropdowns();
   }
 
-  // Merge Jellyfin UserData.Played status into local watchedSet
-  function applyJellyfinWatchedToLocal(epMap) {
-    if (!epMap) return 0;
-    let count = 0;
+  // Merge Jellyfin UserData.Played & UserData.IsFavorite status into local sets (two-way sync)
+  function applyJellyfinWatchedToLocal(epMap, options) {
+    const opts = options || {};
+    const preserveLocalFavs = Boolean(opts.preserveLocalFavs);
+    const syncFavsEnabled = !JF || !JF.userPrefs || JF.userPrefs.syncFavsWithJf !== false;
+    if (!epMap) return { watchedCount: 0, favCount: 0 };
+    let watchedCount = 0;
+    let favCount = 0;
     for (const [key, info] of Object.entries(epMap)) {
       if (info && info.played) {
         watchedSet.add(key);
-        count++;
+        watchedCount++;
       } else if (info && info.played === false) {
         watchedSet.delete(key);
       }
-      if (info && info.fav) {
-        favSet.add(key);
+      if (syncFavsEnabled && info) {
+        if (info.fav) {
+          favSet.add(key);
+          favCount++;
+        } else if (info.fav === false && !preserveLocalFavs) {
+          favSet.delete(key);
+        }
       }
     }
     saveSet('sp_watched', watchedSet);
-    saveSet('sp_favs', favSet);
-    return count;
+    if (syncFavsEnabled) {
+      saveSet('sp_favs', favSet);
+    }
+    return { watchedCount, favCount };
   }
 
+  let isInitialConnecting = false;
   if (JF && JF.onWatchedSync) {
     JF.onWatchedSync((epMap) => {
-      applyJellyfinWatchedToLocal(epMap);
+      applyJellyfinWatchedToLocal(epMap, { preserveLocalFavs: isInitialConnecting });
       applyFilters();
       if (activeModalEp) updateModalActionButtons();
     });
@@ -2137,6 +2745,9 @@
     document.getElementById('prefDualLangLabel').textContent = t.prefDualLangLabel;
     document.getElementById('optDualOn').textContent = t.optDualOn;
     document.getElementById('optDualOff').textContent = t.optDualOff;
+    document.getElementById('prefSyncFavsLabel').textContent = t.prefSyncFavsLabel;
+    document.getElementById('optSyncFavsOn').textContent = t.optSyncFavsOn;
+    document.getElementById('optSyncFavsOff').textContent = t.optSyncFavsOff;
 
     document.getElementById('secJfTitle').textContent = t.secJfTitle;
     document.getElementById('secJfDesc').textContent = t.secJfDesc;
@@ -2155,11 +2766,15 @@
     document.getElementById('jfRefreshBtnText').textContent = t.jfRefreshBtn;
     document.getElementById('secDataTitle').textContent = t.secDataTitle;
     document.getElementById('clearUserDataText').textContent = t.clearUserDataText;
+    document.getElementById('secPrivacyTitle').textContent = t.secPrivacyTitle;
+    document.getElementById('secPrivacyDesc').textContent = t.secPrivacyDesc;
+    document.getElementById('openPrivacyBtnText').textContent = t.openPrivacyBtnText;
 
     if (JF) {
       document.getElementById('prefLangSelect').value = JF.userPrefs.langMode || 'auto';
       document.getElementById('prefRoleSelect').value = JF.userPrefs.defaultRole || 'main';
       document.getElementById('prefDualLangSelect').value = JF.userPrefs.showDualLang === false ? '0' : '1';
+      document.getElementById('prefSyncFavsSelect').value = JF.userPrefs.syncFavsWithJf === false ? '0' : '1';
       document.getElementById('jfUrlInput').value = JF.jfConfig.serverUrl || '';
       document.getElementById('jfUserInput').value = JF.jfConfig.username || '';
       const isKeyMode = JF.jfConfig.authMode === 'apikey';
@@ -2275,16 +2890,40 @@
     const btn = e.target.closest('.f-btn');
     if (!btn) return;
     const th = btn.dataset.theme;
-    state.theme = (state.theme === th && th !== '') ? '' : th;
+    if (!th) {
+      state.themes = [];
+    } else {
+      const idx = state.themes.indexOf(th);
+      if (idx >= 0) state.themes.splice(idx, 1);
+      else state.themes.push(th);
+    }
     state.limit = 60;
     renderFilterControls();
+    applyFilters();
+  });
+
+  themeAndBtn.addEventListener('click', () => {
+    state.themeMode = 'and';
+    themeAndBtn.classList.add('active');
+    themeOrBtn.classList.remove('active');
+    state.limit = 60;
+    applyFilters();
+  });
+
+  themeOrBtn.addEventListener('click', () => {
+    state.themeMode = 'or';
+    themeOrBtn.classList.add('active');
+    themeAndBtn.classList.remove('active');
+    state.limit = 60;
     applyFilters();
   });
 
   eraSelect.addEventListener('change', () => {
     state.era = eraSelect.value;
     state.season = '';
+    state.year = '';
     seasonSelect.value = '';
+    yearSelect.value = '';
     state.limit = 60;
     applyFilters();
   });
@@ -2292,7 +2931,19 @@
   seasonSelect.addEventListener('change', () => {
     state.season = seasonSelect.value;
     state.era = '';
+    state.year = '';
     eraSelect.value = '';
+    yearSelect.value = '';
+    state.limit = 60;
+    applyFilters();
+  });
+
+  yearSelect.addEventListener('change', () => {
+    state.year = yearSelect.value;
+    state.era = '';
+    state.season = '';
+    eraSelect.value = '';
+    seasonSelect.value = '';
     state.limit = 60;
     applyFilters();
   });
@@ -2304,8 +2955,56 @@
     applyFilters();
   });
 
+  char2Select.addEventListener('change', () => {
+    state.char2 = char2Select.value;
+    state.limit = 60;
+    applyFilters();
+  });
+
+  formatSelect.addEventListener('change', () => {
+    state.format = formatSelect.value;
+    state.limit = 60;
+    applyFilters();
+  });
+
   sortSelect.addEventListener('change', () => {
     state.sort = sortSelect.value;
+    if (state.sort === 'shuffle') {
+      state.shuffleSeed = Math.floor(Math.random() * 100000);
+    }
+    applyFilters();
+  });
+
+  activeFiltersBar.addEventListener('click', (e) => {
+    const chip = e.target.closest('.af-chip');
+    if (!chip) return;
+    const type = chip.dataset.afType;
+    const val = chip.dataset.afVal;
+    if (type === 'q') {
+      state.q = '';
+      searchInput.value = '';
+      clearBtn.classList.remove('show');
+    } else if (type === 'char') {
+      state.char = '';
+    } else if (type === 'char2') {
+      state.char2 = '';
+    } else if (type === 'theme') {
+      state.themes = state.themes.filter(t => t !== val);
+    } else if (type === 'era') {
+      state.era = '';
+    } else if (type === 'season') {
+      state.season = '';
+    } else if (type === 'year') {
+      state.year = '';
+    } else if (type === 'format') {
+      state.format = '';
+    } else if (type === 'favs') {
+      state.onlyFavs = false;
+    } else if (type === 'unwatched') {
+      state.onlyUnwatched = false;
+    }
+    state.limit = 60;
+    renderFilterControls();
     applyFilters();
   });
 
@@ -2330,9 +3029,13 @@
   function resetAllFilters() {
     state.q = '';
     state.char = '';
-    state.theme = '';
+    state.char2 = '';
+    state.themes = [];
+    state.themeMode = 'and';
     state.era = '';
     state.season = '';
+    state.year = '';
+    state.format = '';
     state.sort = 'asc';
     state.onlyFavs = false;
     state.onlyUnwatched = false;
@@ -2381,9 +3084,21 @@
         return;
       }
       if (actBtn.dataset.act === 'fav') {
-        if (favSet.has(key)) favSet.delete(key);
-        else favSet.add(key);
+        const nowFav = !favSet.has(key);
+        if (nowFav) favSet.add(key);
+        else favSet.delete(key);
         saveSet('sp_favs', favSet);
+        const ep = DATA.find(x => epKey(x) === key);
+        if (ep && JF && JF.jfConfig.connected && JF.userPrefs.syncFavsWithJf !== false) {
+          const t = I18N[lang];
+          const code = formatSeCode(ep);
+          JF.setEpisodeFavoriteOnJellyfin(ep, nowFav).then(ok => {
+            if (ok) showSyncToast(nowFav ? t.jfFavAddedToast(code) : t.jfFavRemovedToast(code), 'ok');
+            else showSyncToast(t.jfFavSyncErrToast(code), 'err');
+          }).catch(() => {
+            showSyncToast(t.jfFavSyncErrToast(code), 'err');
+          });
+        }
       } else if (actBtn.dataset.act === 'watch') {
         const nowWatched = !watchedSet.has(key);
         if (nowWatched) watchedSet.add(key);
@@ -2423,6 +3138,16 @@
   });
   document.getElementById('settingsModal').addEventListener('click', (e) => {
     if (e.target.id === 'settingsModal') closeModals();
+  });
+  document.getElementById('privacyModal').addEventListener('click', (e) => {
+    if (e.target.id === 'privacyModal') closeModals();
+  });
+  document.getElementById('privacyCloseBtn').addEventListener('click', closeModals);
+  document.getElementById('privacyOkBtn').addEventListener('click', closeModals);
+  document.getElementById('footerPrivacyBtn').addEventListener('click', openPrivacyModal);
+  document.getElementById('openPrivacyFromSettingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.remove('open');
+    openPrivacyModal();
   });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModals();
@@ -2465,6 +3190,14 @@
     }
   });
 
+  document.getElementById('prefSyncFavsSelect').addEventListener('change', (e) => {
+    const enabled = e.target.value === '1';
+    if (JF) {
+      JF.userPrefs.syncFavsWithJf = enabled;
+      JF.savePrefs();
+    }
+  });
+
   document.getElementById('jfModeUserBtn').addEventListener('click', () => {
     if (JF) JF.jfConfig.authMode = 'userpass';
     document.getElementById('jfModeUserBtn').classList.add('active');
@@ -2487,11 +3220,14 @@
     const btn = document.getElementById('jfConnectBtn');
     const statusBox = document.getElementById('jfSettingsStatus');
     const authMode = document.getElementById('jfModeKeyBtn').classList.contains('active') ? 'apikey' : 'userpass';
+    const wasConnected = Boolean(JF.jfConfig && JF.jfConfig.connected);
+    const preLocalFavs = !wasConnected ? Array.from(favSet) : [];
 
     btn.disabled = true;
     btn.textContent = t.jfConnecting;
     statusBox.className = 'cast-status show';
     statusBox.textContent = t.jfConnecting;
+    if (!wasConnected) isInitialConnecting = true;
 
     try {
       const cfg = await JF.connectAndSyncJellyfin({
@@ -2502,10 +3238,25 @@
         apiKey: document.getElementById('jfKeyInput').value
       });
       const epCount = Object.keys(cfg.episodeMap || {}).length;
-      const watchedCnt = applyJellyfinWatchedToLocal(cfg.episodeMap);
+      const syncFavsEnabled = JF.userPrefs.syncFavsWithJf !== false;
+
+      // On first-time connection, push any pre-existing local Watchlist items up to Jellyfin
+      if (!wasConnected && syncFavsEnabled && preLocalFavs.length > 0) {
+        const pushPromises = [];
+        for (const fKey of preLocalFavs) {
+          const epObj = DATA.find(x => epKey(x) === fKey);
+          const remoteInfo = cfg.episodeMap && cfg.episodeMap[fKey];
+          if (epObj && (!remoteInfo || !remoteInfo.fav)) {
+            pushPromises.push(JF.setEpisodeFavoriteOnJellyfin(epObj, true).catch(() => false));
+          }
+        }
+        if (pushPromises.length > 0) await Promise.all(pushPromises);
+      }
+
+      const synced = applyJellyfinWatchedToLocal(cfg.episodeMap, { preserveLocalFavs: !wasConnected });
       const tvCount = JF.getActiveSessions().length;
       statusBox.className = 'cast-status show ok';
-      statusBox.textContent = t.jfConnectSuccess(cfg.serverName || 'Jellyfin', epCount, watchedCnt, tvCount);
+      statusBox.textContent = t.jfConnectSuccess(cfg.serverName || 'Jellyfin', epCount, synced.watchedCount, synced.favCount, tvCount);
       updateJfConnectionIndicators();
       applyFilters();
     } catch (err) {
@@ -2513,6 +3264,7 @@
       statusBox.textContent = err.message || String(err);
       updateJfConnectionIndicators();
     } finally {
+      isInitialConnecting = false;
       btn.disabled = false;
       btn.textContent = t.jfConnectBtn;
     }
@@ -2526,10 +3278,10 @@
     syncBtn.disabled = true;
     try {
       const epMap = await JF.syncSouthParkEpisodes();
-      const watchedCnt = applyJellyfinWatchedToLocal(epMap);
+      const synced = applyJellyfinWatchedToLocal(epMap);
       const totalCnt = Object.keys(epMap || {}).length;
       statusBox.className = 'cast-status show ok';
-      statusBox.textContent = t.jfSyncWatchedDone(watchedCnt, totalCnt);
+      statusBox.textContent = t.jfSyncWatchedDone(synced.watchedCount, synced.favCount, totalCnt);
       updateJfConnectionIndicators();
       applyFilters();
     } catch (err) {
@@ -2627,7 +3379,7 @@
     setTimeout(() => { btn.textContent = orig; }, 1800);
   });
 
-  document.querySelector('.modal-sheet').addEventListener('click', (e) => {
+  document.getElementById('epModal').addEventListener('click', (e) => {
     const mchar = e.target.closest('[data-mchar]');
     if (mchar) {
       state.char = mchar.dataset.mchar;
@@ -2648,7 +3400,8 @@
     }
     const mtheme = e.target.closest('[data-mtheme]');
     if (mtheme) {
-      state.theme = mtheme.dataset.mtheme;
+      const th = mtheme.dataset.mtheme;
+      if (!state.themes.includes(th)) state.themes.push(th);
       closeModals();
       renderFilterControls();
       applyFilters();
@@ -2667,10 +3420,22 @@
 
   document.getElementById('modalFavBtn').addEventListener('click', () => {
     if (!activeModalEp) return;
-    const key = epKey(activeModalEp);
-    if (favSet.has(key)) favSet.delete(key);
-    else favSet.add(key);
+    const epRef = activeModalEp;
+    const key = epKey(epRef);
+    const nowFav = !favSet.has(key);
+    if (nowFav) favSet.add(key);
+    else favSet.delete(key);
     saveSet('sp_favs', favSet);
+    if (JF && JF.jfConfig.connected && JF.userPrefs.syncFavsWithJf !== false) {
+      const t = I18N[lang];
+      const code = formatSeCode(epRef);
+      JF.setEpisodeFavoriteOnJellyfin(epRef, nowFav).then(ok => {
+        if (ok) showSyncToast(nowFav ? t.jfFavAddedToast(code) : t.jfFavRemovedToast(code), 'ok');
+        else showSyncToast(t.jfFavSyncErrToast(code), 'err');
+      }).catch(() => {
+        showSyncToast(t.jfFavSyncErrToast(code), 'err');
+      });
+    }
     updateModalActionButtons();
     applyFilters();
   });
@@ -2692,7 +3457,8 @@
   document.getElementById('modalCopyBtn').addEventListener('click', () => {
     if (!activeModalEp) return;
     const t = I18N[lang];
-    const text = `${formatSeCode(activeModalEp)} - ${activeModalEp.title}`;
+    const displayTitle = (lang === 'de' && activeModalEp.title_de) ? activeModalEp.title_de : activeModalEp.title;
+    const text = `${formatSeCode(activeModalEp)} - ${displayTitle}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
         document.getElementById('modalCopyBtn').textContent = t.copied;
